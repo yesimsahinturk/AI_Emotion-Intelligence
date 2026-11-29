@@ -1,0 +1,1323 @@
+<meta charset="utf-8">
+<title>AI Emotion Intelligence</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap">
+<style>
+/* Layout: SaaS shell — top bar, left nav, centre live-analysis card grid, right AI-guidance rail, timeline band along the bottom. */
+:root{
+  --bg:#F2F4F8; --surface:#FFFFFF; --surface-2:#F7F9FC; --line:#DFE4EC; --line-2:#C9D1DD;
+  --ink:#142033; --ink-2:#47556D; --ink-3:#77839A;
+  --accent:#2447A8; --accent-ink:#FFFFFF; --accent-soft:#E7ECFA;
+  --pos-1:#1F9D57; --pos-2:#5DC287; --pos-3:#8EDDBE;
+  --neg-1:#D43F3F; --neg-2:#8C2232; --neg-3:#EE8C8C;
+  --neu-1:#8B95A7; --neu-2:#E8EDF4; --neu-3:#86BDEA;
+  --unc-1:#E2AE1F; --unc-2:#E8842A;
+  --shadow:0 1px 2px rgba(20,32,51,.05),0 2px 8px rgba(20,32,51,.04);
+  --f-display:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0C121B; --surface:#131B27; --surface-2:#18212F; --line:#253042; --line-2:#334056;
+  --ink:#E6EBF3; --ink-2:#A6B1C3; --ink-3:#76829A;
+  --accent:#7D9DF3; --accent-ink:#0C121B; --accent-soft:#1C2946;
+  --pos-1:#34B46C; --pos-2:#66CC93; --pos-3:#8FDDBF;
+  --neg-1:#E25555; --neg-2:#B23A4D; --neg-3:#F09A9A;
+  --neu-1:#8E99AC; --neu-2:#D9E0EA; --neu-3:#8CC2EE;
+  --unc-1:#EAB938; --unc-2:#EE9140;
+  --shadow:none; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0C121B; --surface:#131B27; --surface-2:#18212F; --line:#253042; --line-2:#334056;
+  --ink:#E6EBF3; --ink-2:#A6B1C3; --ink-3:#76829A;
+  --accent:#7D9DF3; --accent-ink:#0C121B; --accent-soft:#1C2946;
+  --pos-1:#34B46C; --pos-2:#66CC93; --pos-3:#8FDDBF;
+  --neg-1:#E25555; --neg-2:#B23A4D; --neg-3:#F09A9A;
+  --neu-1:#8E99AC; --neu-2:#D9E0EA; --neu-3:#8CC2EE;
+  --unc-1:#EAB938; --unc-2:#EE9140;
+  --shadow:none; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--surface)}
+h1,h2,h3,h4{font-family:var(--f-display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--ink-3)}
+.small{font-size:12px}
+.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);font-weight:600}
+
+/* shell */
+.app{display:grid;grid-template-columns:228px minmax(0,1fr);grid-template-rows:auto 1fr;min-height:100%}
+.topbar{grid-column:1/-1;position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand svg{flex:none}
+.brand-name{font-family:var(--f-display);font-weight:700;font-size:15px;white-space:nowrap}
+.brand-tag{font-size:12px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-mid{flex:1;display:flex;justify-content:center;gap:10px;align-items:center;min-width:0}
+.top-right{display:flex;align-items:center;gap:10px}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:500;border:1px solid var(--line);background:var(--surface-2);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--neu-1);flex:none}
+.dot.live{background:var(--pos-1);box-shadow:0 0 0 3px color-mix(in srgb,var(--pos-1) 25%,transparent)}
+.dot.paused{background:var(--unc-1)}
+.dot.sim{background:var(--unc-2)}
+.dot.off{background:var(--neg-1)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface-2)}
+.seg button{border:0;background:transparent;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer;color:var(--ink-2)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.profile{display:flex;align-items:center;gap:8px;padding:3px 10px 3px 3px;border:1px solid var(--line);border-radius:999px}
+.avatar{width:28px;height:28px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:700;font-size:12px;font-family:var(--f-display)}
+
+.side{border-right:1px solid var(--line);background:var(--surface);padding:16px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 53px);height:calc(100vh - 53px);align-self:start;padding-left:max(12px,env(safe-area-inset-left,0px))}
+.side a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;color:var(--ink-2);text-decoration:none;font-weight:500}
+.side a:hover{background:var(--surface-2);color:var(--ink)}
+.side a[aria-current="page"]{background:var(--accent-soft);color:var(--accent)}
+.side svg{width:18px;height:18px;flex:none}
+.side .sep{height:1px;background:var(--line);margin:10px 4px}
+.side-foot{margin-top:auto;font-size:12px;color:var(--ink-3);padding:10px;border:1px dashed var(--line-2);border-radius:8px}
+
+.main{min-width:0;padding-block:16px 40px;padding-left:16px;padding-right:max(16px,env(safe-area-inset-right,0px))}
+.view{display:flex;flex-direction:column;gap:14px}
+
+/* cards */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);min-width:0;display:flex;flex-direction:column}
+.card-h{display:flex;align-items:center;gap:8px;padding:12px 14px 0;flex-wrap:wrap}
+.card-h h3{font-size:14px;font-weight:700}
+.card-h .tag-src{margin-left:auto}
+.card-b{padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.letter{font-family:var(--f-mono);font-size:11px;font-weight:500;color:var(--ink-3);border:1px solid var(--line);border-radius:4px;padding:0 5px}
+.engine{font-size:11px;color:var(--ink-3);border:1px solid var(--line);border-radius:999px;padding:1px 8px;white-space:nowrap}
+.engine.sim{color:var(--unc-2);border-color:color-mix(in srgb,var(--unc-2) 50%,var(--line))}
+.engine.real{color:var(--pos-1);border-color:color-mix(in srgb,var(--pos-1) 45%,var(--line))}
+.engine.off{color:var(--neg-1);border-color:color-mix(in srgb,var(--neg-1) 45%,var(--line))}
+
+/* control bar */
+.card.controls{flex-direction:row}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 12px}
+.controls .grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.controls .div{width:1px;align-self:stretch;background:var(--line)}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-2);background:var(--surface);border-radius:8px;padding:7px 12px;font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap}
+.btn:hover:not(:disabled){border-color:var(--ink-3)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--neg-1);border-color:color-mix(in srgb,var(--neg-1) 45%,var(--line))}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn svg{width:16px;height:16px}
+.btn.toggle[aria-pressed="false"]{color:var(--neg-1);border-color:color-mix(in srgb,var(--neg-1) 40%,var(--line))}
+.qbox{display:flex;gap:6px;flex:1;min-width:260px}
+.qbox input{flex:1;min-width:0;border:1px solid var(--line-2);border-radius:8px;padding:7px 10px;background:var(--surface-2)}
+
+.notice{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-radius:var(--r);border:1px solid color-mix(in srgb,var(--unc-1) 55%,var(--line));background:color-mix(in srgb,var(--unc-1) 10%,var(--surface));font-size:13px}
+.notice strong{font-weight:600}
+.notice.sim{border-color:color-mix(in srgb,var(--unc-2) 55%,var(--line));background:color-mix(in srgb,var(--unc-2) 10%,var(--surface))}
+.notice.info{border-color:color-mix(in srgb,var(--neu-3) 60%,var(--line));background:color-mix(in srgb,var(--neu-3) 10%,var(--surface))}
+.notice .ico{flex:none;margin-top:1px}
+
+/* live grid */
+.live{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;align-items:start}
+.center{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;min-width:0}
+.c-cam{grid-column:span 7}.c-now{grid-column:span 5}.c-audio{grid-column:span 6}.c-text{grid-column:span 6}.c-all{grid-column:span 12}
+.rail{display:flex;flex-direction:column;gap:14px;min-width:0}
+.c-timeline{grid-column:1/-1}
+
+.stage{position:relative;aspect-ratio:4/3;max-width:100%;background:#0E1520;border-radius:8px;overflow:hidden}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.stage.mirror video,.stage.mirror canvas.ov{transform:scaleX(-1)}
+.stage-empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#AEB9CB;padding:20px;font-size:13px}
+.stage-badges{position:absolute;left:8px;top:8px;display:flex;gap:6px;flex-wrap:wrap}
+.stage-badges .pill{background:rgba(12,18,27,.72);border-color:rgba(255,255,255,.14);color:#E6EBF3}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink-2)}
+.chip b{font-weight:600;color:var(--ink)}
+.chip.pos{background:color-mix(in srgb,var(--pos-1) 12%,var(--surface));border-color:color-mix(in srgb,var(--pos-1) 40%,var(--line));color:var(--ink)}
+.chip.neg{background:color-mix(in srgb,var(--neg-1) 11%,var(--surface));border-color:color-mix(in srgb,var(--neg-1) 40%,var(--line));color:var(--ink)}
+.chip.neu{background:color-mix(in srgb,var(--neu-3) 14%,var(--surface));border-color:color-mix(in srgb,var(--neu-3) 45%,var(--line));color:var(--ink)}
+.chip.unc{background:color-mix(in srgb,var(--unc-1) 15%,var(--surface));border-color:color-mix(in srgb,var(--unc-1) 55%,var(--line));color:var(--ink)}
+
+/* now card */
+.now-main{display:flex;gap:14px;align-items:center}
+.swatch{width:54px;height:54px;border-radius:12px;flex:none;display:grid;place-items:center;border:1px solid var(--line)}
+.swatch svg{width:26px;height:26px}
+.now-label{font-family:var(--f-display);font-size:22px;font-weight:700;line-height:1.15}
+.now-sub{font-size:12px;color:var(--ink-3)}
+.meter{height:8px;border-radius:99px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden}
+.meter i{display:block;height:100%;width:0;border-radius:99px;background:var(--accent);transition:width .4s}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kv>div{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:7px 9px;min-width:0}
+.kv .k{font-size:11px;color:var(--ink-3)}
+.kv .v{font-family:var(--f-mono);font-size:15px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bars{display:flex;flex-direction:column;gap:6px}
+.bar-row{display:grid;grid-template-columns:minmax(0,1fr) 120px 42px;gap:8px;align-items:center;font-size:12px}
+.bar-row .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-row .track{height:6px;background:var(--surface-2);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+.bar-row .track i{display:block;height:100%}
+.bar-row .n{text-align:right;font-family:var(--f-mono);color:var(--ink-3);font-size:11px}
+canvas.spark{width:100%;height:56px;display:block}
+
+/* audio */
+canvas.wave{width:100%;height:96px;display:block;border-radius:8px;background:var(--surface-2);border:1px solid var(--line)}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.metric{border:1px solid var(--line);border-radius:8px;padding:7px 9px;min-width:0}
+.metric .k{font-size:11px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.metric .v{font-family:var(--f-mono);font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.metric .s{font-size:11px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gauge{height:4px;background:var(--surface-2);border-radius:9px;margin-top:5px;overflow:hidden}
+.gauge i{display:block;height:100%;background:var(--neu-3)}
+.obs{margin:0;padding-left:18px;font-size:12.5px;color:var(--ink-2);display:flex;flex-direction:column;gap:3px}
+
+/* transcript */
+.tx{height:236px;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);padding:10px 12px;display:flex;flex-direction:column;gap:8px;font-size:13.5px}
+.tx .line{display:flex;flex-direction:column;gap:3px}
+.tx .meta{display:flex;gap:6px;align-items:center;font-size:11px;color:var(--ink-3);flex-wrap:wrap}
+.tx .partial{color:var(--ink-3);font-style:italic}
+.kw{border-radius:4px;padding:0 3px;font-weight:600;cursor:help;border-bottom:2px solid}
+.kw.pos{background:color-mix(in srgb,var(--pos-1) 15%,transparent);border-color:var(--pos-1)}
+.kw.neg{background:color-mix(in srgb,var(--neg-1) 13%,transparent);border-color:var(--neg-1)}
+.kw.unc{background:color-mix(in srgb,var(--unc-1) 20%,transparent);border-color:var(--unc-1)}
+.kw.neu{background:color-mix(in srgb,var(--neu-3) 16%,transparent);border-color:var(--neu-3)}
+.tx-in{display:flex;gap:6px}
+.tx-in input{flex:1;min-width:0;border:1px solid var(--line-2);border-radius:8px;padding:7px 10px;background:var(--surface)}
+.kwlist{display:flex;flex-direction:column;gap:6px;max-height:150px;overflow:auto}
+.kwitem{font-size:12px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start}
+.kwitem .ctx{color:var(--ink-2)}
+
+/* overall */
+.chan{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.chan .cc{border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px;min-width:0;border-top:3px solid var(--neu-1)}
+.chan .cc.fused{background:var(--surface-2)}
+.cc .lab{font-family:var(--f-display);font-weight:700;font-size:15px}
+.cc .sum{font-size:12.5px;color:var(--ink-2)}
+.q{display:grid;grid-template-columns:52px minmax(0,1fr) 36px;gap:6px;align-items:center;font-size:11px;color:var(--ink-3)}
+.q .track{height:5px;border-radius:9px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden}
+.q .track i{display:block;height:100%;background:var(--neu-3)}
+.conflict{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--unc-2) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--unc-2) 50%,var(--line));font-size:12.5px}
+
+/* rail */
+.sugg h4{font-size:15px;font-weight:700}
+.sugg ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px}
+.why{font-size:12px;color:var(--ink-2);background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.disc{font-size:11.5px;color:var(--ink-3);border-top:1px solid var(--line);padding-top:8px}
+.feed{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto}
+.fi{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;font-size:12px;padding:6px 8px;border-radius:6px;background:var(--surface-2);border-left:3px solid var(--neu-1)}
+.fi.warn{border-left-color:var(--neg-1)}.fi.conf{border-left-color:var(--unc-2)}.fi.qual{border-left-color:var(--unc-1)}.fi.info{border-left-color:var(--neu-3)}.fi.good{border-left-color:var(--pos-1)}
+.fi .tm{font-family:var(--f-mono);color:var(--ink-3)}
+
+/* timeline */
+.tl-wrap{overflow-x:auto}
+canvas.tl{width:100%;min-width:640px;height:210px;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--ink-2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block;border:1px solid var(--line)}
+
+/* toasts */
+.toasts{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;z-index:50;max-width:min(360px,calc(100vw - 32px))}
+.toast{background:var(--surface);border:1px solid var(--line-2);border-left:4px solid var(--neu-3);border-radius:8px;padding:10px 12px;font-size:13px;box-shadow:0 6px 24px rgba(0,0,0,.14);animation:tin .25s ease-out}
+.toast.warn{border-left-color:var(--neg-1)}.toast.conf{border-left-color:var(--unc-2)}.toast.qual{border-left-color:var(--unc-1)}.toast.good{border-left-color:var(--pos-1)}
+@keyframes tin{from{transform:translateY(8px);opacity:.3}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion: reduce){.toast{animation:none}.meter i{transition:none}}
+
+/* forms & tables */
+.page-h{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.page-h h2{font-size:22px;font-weight:700}
+.page-h p{margin:4px 0 0;color:var(--ink-2);max-width:70ch}
+.page-h .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.form{display:grid;gap:12px;max-width:760px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-weight:600;font-size:13px}
+.field input[type=text],.field select{border:1px solid var(--line-2);border-radius:8px;padding:8px 10px;background:var(--surface-2);max-width:420px}
+.check{display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px;align-items:start;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)}
+.check input{margin-top:3px;width:16px;height:16px;accent-color:var(--accent)}
+.check .d{font-size:12px;color:var(--ink-3)}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);font-weight:600}
+td.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.status{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.status.ok{background:color-mix(in srgb,var(--pos-1) 15%,var(--surface));color:var(--pos-1)}
+.status.heur{background:color-mix(in srgb,var(--neu-3) 18%,var(--surface));color:var(--ink-2)}
+.status.sim{background:color-mix(in srgb,var(--unc-2) 16%,var(--surface));color:var(--unc-2)}
+.status.no{background:color-mix(in srgb,var(--neg-1) 12%,var(--surface));color:var(--neg-1)}
+.empty{padding:28px;text-align:center;color:var(--ink-3);border:1px dashed var(--line-2);border-radius:var(--r)}
+
+/* report */
+.report{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:24px;display:flex;flex-direction:column;gap:20px}
+.rep-head{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:16px}
+.rep-head h2{font-size:22px}
+.rep-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.stat{border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.stat .k{font-size:11px;color:var(--ink-3)}
+.stat .v{font-family:var(--f-mono);font-size:18px;font-weight:500}
+.rep-sec{display:flex;flex-direction:column;gap:8px}
+.rep-sec h3{font-size:15px;font-weight:700}
+.share{display:flex;height:14px;border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+.share i{display:block;height:100%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+
+@media (max-width:1240px){.live{grid-template-columns:minmax(0,1fr)}.rail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:980px){
+  .c-cam,.c-now,.c-audio,.c-text{grid-column:span 12}
+  .chan{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rep-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:760px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:static;height:auto;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:8px max(12px,env(safe-area-inset-left,0px));gap:2px}
+  .side a{white-space:nowrap;padding:6px 9px}
+  .side .sep,.side-foot{display:none}
+  .main{padding-left:max(16px,env(safe-area-inset-left,0px))}
+  .brand-tag,.profile .pname,.top-mid .timer-l{display:none}
+  .rail{grid-template-columns:minmax(0,1fr)}
+  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .chan{grid-template-columns:minmax(0,1fr)}
+  .two{grid-template-columns:minmax(0,1fr)}
+  .bar-row{grid-template-columns:minmax(0,1fr) 80px 38px}
+  .report{padding:16px}
+}
+@media (max-width:520px){.top-mid{display:none}}
+</style>
+
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--accent)"/><path d="M6 17h4l2-6 3 12 3-9 2 3h6" fill="none" stroke="var(--accent-ink)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div style="min-width:0">
+        <div class="brand-name">AI Emotion Intelligence</div>
+        <div class="brand-tag" data-t="Duyguları Anla, İletişimi Güçlendir.|Understand Emotions, Strengthen Communication."></div>
+      </div>
+    </div>
+    <div class="top-mid">
+      <span class="pill" id="st-pill"><span class="dot" id="st-dot"></span><span id="st-text"></span></span>
+      <span class="pill mono"><span class="timer-l muted" data-t="Süre|Time"></span> <span id="st-time">00:00</span></span>
+    </div>
+    <div class="top-right">
+      <div class="seg" role="group" aria-label="Language">
+        <button id="lang-tr" aria-pressed="true">TR</button><button id="lang-en" aria-pressed="false">EN</button>
+      </div>
+      <div class="profile"><span class="avatar">GK</span><span class="pname small" data-t="Görüşmeci|Interviewer"></span></div>
+    </div>
+  </header>
+
+  <nav class="side" aria-label="Main">
+    <a href="#live" data-route="live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg><span data-t="Canlı Mülakat|Live Interview"></span></a>
+    <a href="#history" data-route="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-t="Görüşme Geçmişi|History"></span></a>
+    <a href="#report" data-route="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/></svg><span data-t="Raporlar|Reports"></span></a>
+    <a href="#consent" data-route="consent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><span data-t="Rıza ve Gizlilik|Consent & Privacy"></span></a>
+    <div class="sep"></div>
+    <a href="#features" data-route="features"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span data-t="Özellik Haritası|Feature Map"></span></a>
+    <a href="#options" data-route="options"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span data-t="Ayarlar|Options"></span></a>
+    <div class="side-foot" data-t="Prototip: analizler olasılıksal tahmindir. İşe alım kararı vermez.|Prototype: analyses are probabilistic estimates. Makes no hiring decisions."></div>
+  </nav>
+
+  <div class="main">
+  <!-- ============ LIVE ============ -->
+  <section class="view" id="view-live">
+    <div class="notice sim" id="sim-notice">
+      <svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--unc-2)" stroke-width="2"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg>
+      <div><strong data-t="Simülasyon modu.|Simulation mode."></strong> <span data-t="Ekrandaki girdiler (yüz şeması, ses sinyali, transkript) senaryo ile üretilmiştir; gerçek bir kişiye ait değildir. Analiz motoru bu yapay girdileri gerçek modda kullanılan kurallarla işler. Gerçek görüşme için kaynağı “Kamera + Mikrofon” veya “Video dosyası” olarak seçin.|The inputs on screen (face schematic, voice signal, transcript) are generated from a script and belong to no real person. The analysis engine processes them with the same rules used in real mode. For a real interview, choose “Camera + Mic” or “Video file” as the source."></span></div>
+    </div>
+    <div class="notice info" id="env-notice" hidden>
+      <svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--neu-3)" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>
+      <div id="env-text"></div>
+    </div>
+
+    <div class="card controls" aria-label="Session controls">
+      <div class="grp">
+        <span class="eyebrow" data-t="Kaynak|Source"></span>
+        <div class="seg" role="group" id="src-seg">
+          <button data-src="live" aria-pressed="false" data-t="Kamera + Mikrofon|Camera + Mic"></button>
+          <button data-src="file" aria-pressed="false" data-t="Video dosyası|Video file"></button>
+          <button data-src="demo" aria-pressed="true" data-t="Simülasyon|Simulation"></button>
+        </div>
+        <input type="file" id="file-in" accept="video/*,audio/*" hidden>
+      </div>
+      <div class="div"></div>
+      <div class="grp">
+        <button class="btn primary" id="b-start"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5v14l12-7z"/></svg><span data-t="Analizi başlat|Start analysis"></span></button>
+        <button class="btn" id="b-pause" disabled><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg><span id="b-pause-l" data-t="Duraklat|Pause"></span></button>
+        <button class="btn danger" id="b-end" disabled><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1"/></svg><span data-t="Bitir ve raporla|End & report"></span></button>
+      </div>
+      <div class="div"></div>
+      <div class="grp">
+        <button class="btn toggle" id="b-cam" aria-pressed="true" title="Camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg><span data-t="Kamera|Camera"></span></button>
+        <button class="btn toggle" id="b-mic" aria-pressed="true" title="Microphone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><span data-t="Mikrofon|Mic"></span></button>
+      </div>
+      <div class="qbox">
+        <input id="q-in" type="text" data-ph="Sıradaki soruyu yazın ve “Soruyu başlat”a basın|Type the next question and press “Start question”">
+        <button class="btn" id="b-q" data-t="Soruyu başlat|Start question"></button>
+      </div>
+    </div>
+
+    <div class="live">
+      <div class="center">
+        <!-- A camera -->
+        <article class="card c-cam">
+          <div class="card-h"><span class="letter">A</span><h3 data-t="Kamera Görüntüsü|Camera Feed"></h3><span class="engine tag-src" id="eng-face"></span></div>
+          <div class="card-b">
+            <div class="stage" id="stage">
+              <video id="vid" playsinline muted></video>
+              <canvas class="ov" id="ov"></canvas>
+              <div class="stage-empty" id="stage-empty"></div>
+              <div class="stage-badges"><span class="pill" id="cam-state"><span class="dot"></span><span></span></span><span class="pill" id="face-state"><span class="dot"></span><span></span></span></div>
+            </div>
+            <div>
+              <div class="eyebrow" style="margin-bottom:6px" data-t="Tespit edilen yüz hareketleri|Detected facial movements"></div>
+              <div class="chips" id="face-moves"></div>
+            </div>
+          </div>
+        </article>
+        <!-- B now -->
+        <article class="card c-now">
+          <div class="card-h"><span class="letter">B</span><h3 data-t="Anlık Duygu Durumu|Current Emotional State"></h3><span class="engine tag-src" data-t="Çok modlu birleştirme|Multimodal fusion"></span></div>
+          <div class="card-b">
+            <div class="now-main">
+              <div class="swatch" id="now-sw"></div>
+              <div style="min-width:0">
+                <div class="now-sub" data-t="Olası duygu kategorisi|Likely emotion category"></div>
+                <div class="now-label" id="now-label">—</div>
+                <div class="now-sub" id="now-group"></div>
+              </div>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:12px"><span data-t="Tahmin güven düzeyi|Estimate confidence"></span><span class="mono" id="now-conf">—</span></div>
+              <div class="meter" style="margin-top:4px"><i id="now-meter"></i></div>
+            </div>
+            <div class="kv">
+              <div><div class="k" data-t="Gözlenme süresi|Observed for"></div><div class="v" id="now-dur">—</div></div>
+              <div><div class="k" data-t="Son değişim|Last change"></div><div class="v" id="now-last">—</div></div>
+              <div><div class="k" data-t="Değişim sayısı|Changes"></div><div class="v" id="now-n">0</div></div>
+            </div>
+            <div>
+              <div class="eyebrow" style="margin-bottom:4px" data-t="Duygu değişim grafiği · son 60 sn (değerlik)|Emotion change graph · last 60 s (valence)"></div>
+              <canvas class="spark" id="spark"></canvas>
+            </div>
+            <div>
+              <div class="eyebrow" style="margin-bottom:6px" data-t="En güçlü sinyaller|Strongest signals"></div>
+              <div class="bars" id="now-bars"></div>
+            </div>
+          </div>
+        </article>
+        <!-- C audio -->
+        <article class="card c-audio">
+          <div class="card-h"><span class="letter">C</span><h3 data-t="Ses Analizi|Voice Analysis"></h3><span class="engine tag-src" id="eng-voice"></span></div>
+          <div class="card-b">
+            <canvas class="wave" id="wave"></canvas>
+            <div class="metrics">
+              <div class="metric"><div class="k" data-t="Ses perdesi|Pitch"></div><div class="v" id="m-pitch">—</div><div class="gauge"><i id="g-pitch"></i></div><div class="s" id="m-pitch-s"></div></div>
+              <div class="metric"><div class="k" data-t="Konuşma hızı|Speech rate"></div><div class="v" id="m-rate">—</div><div class="gauge"><i id="g-rate"></i></div><div class="s" id="m-rate-s"></div></div>
+              <div class="metric"><div class="k" data-t="Duraksama|Pauses"></div><div class="v" id="m-pause">—</div><div class="s" id="m-pause-s"></div></div>
+              <div class="metric"><div class="k" data-t="Ses şiddeti|Volume"></div><div class="v" id="m-vol">—</div><div class="gauge"><i id="g-vol"></i></div><div class="s" id="m-vol-s"></div></div>
+              <div class="metric"><div class="k" data-t="Titreme (jitter)|Tremor (jitter)"></div><div class="v" id="m-jit">—</div><div class="s" id="m-jit-s"></div></div>
+              <div class="metric"><div class="k" data-t="Tonlama|Intonation"></div><div class="v" id="m-var">—</div><div class="s" id="m-var-s"></div></div>
+              <div class="metric"><div class="k" data-t="Cümle sonu tonu|Phrase-end tone"></div><div class="v" id="m-end">—</div><div class="s" id="m-end-s"></div></div>
+              <div class="metric"><div class="k" data-t="Ani şiddet değişimi|Sudden loudness shifts"></div><div class="v" id="m-sud">—</div><div class="s" id="m-sud-s"></div></div>
+            </div>
+            <ul class="obs" id="voice-obs"></ul>
+          </div>
+        </article>
+        <!-- D transcript -->
+        <article class="card c-text">
+          <div class="card-h"><span class="letter">D</span><h3 data-t="Konuşma Metni|Live Transcript"></h3><span class="engine tag-src" id="eng-asr"></span></div>
+          <div class="card-b">
+            <div class="tx" id="tx" aria-live="polite"></div>
+            <div class="tx-in">
+              <input id="tx-in" type="text" data-ph="Transkript satırı yazın (otomatik tanıma yoksa)|Type a transcript line (if no auto recognition)">
+              <button class="btn" id="b-tx" data-t="Ekle|Add"></button>
+              <button class="btn" id="b-dict" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><span id="b-dict-l" data-t="Dikte|Dictate"></span></button>
+            </div>
+            <div>
+              <div class="eyebrow" style="margin-bottom:6px" data-t="Önemli kelimeler ve bağlam|Key words and context"></div>
+              <div class="kwlist" id="kwlist"></div>
+            </div>
+          </div>
+        </article>
+        <!-- E overall -->
+        <article class="card c-all">
+          <div class="card-h"><span class="letter">E</span><h3 data-t="Genel Analiz|Overall Analysis"></h3><span class="muted small tag-src" data-t="Her kanal ayrı değerlendirilir, sonra birleştirilir|Each channel is assessed separately, then combined"></span></div>
+          <div class="card-b">
+            <div class="chan">
+              <div class="cc" id="cc-face"><div class="eyebrow" data-t="Yüz analizi|Face analysis"></div><div class="lab">—</div><div class="sum"></div><div class="q"><span data-t="Veri|Data"></span><span class="track"><i></i></span><span class="mono"></span></div></div>
+              <div class="cc" id="cc-voice"><div class="eyebrow" data-t="Ses analizi|Voice analysis"></div><div class="lab">—</div><div class="sum"></div><div class="q"><span data-t="Veri|Data"></span><span class="track"><i></i></span><span class="mono"></span></div></div>
+              <div class="cc" id="cc-text"><div class="eyebrow" data-t="Dil analizi|Language analysis"></div><div class="lab">—</div><div class="sum"></div><div class="q"><span data-t="Veri|Data"></span><span class="track"><i></i></span><span class="mono"></span></div></div>
+              <div class="cc fused" id="cc-fused"><div class="eyebrow" data-t="Çok modlu değerlendirme|Multimodal assessment"></div><div class="lab">—</div><div class="sum"></div><div class="q"><span data-t="Güven.|Reliab."></span><span class="track"><i></i></span><span class="mono"></span></div></div>
+            </div>
+            <div class="conflict" id="conflict" hidden>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--unc-2)" stroke-width="2.2" style="flex:none;margin-top:2px"><path d="M7 7l10 10M17 7L7 17"/></svg>
+              <div id="conflict-t"></div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <aside class="rail">
+        <article class="card sugg">
+          <div class="card-h"><h3 data-t="Mülakat Asistanı|Interview Assistant"></h3><span class="engine tag-src" data-t="Kural tabanlı|Rule-based"></span></div>
+          <div class="card-b" id="sugg"></div>
+        </article>
+        <article class="card">
+          <div class="card-h"><h3 data-t="Anlık Uyarılar|Live Alerts"></h3><span class="muted small tag-src" id="alert-n"></span></div>
+          <div class="card-b"><div class="feed" id="feed"></div></div>
+        </article>
+        <article class="card">
+          <div class="card-h"><h3 data-t="Sorular|Questions"></h3></div>
+          <div class="card-b"><div class="feed" id="qlist"></div></div>
+        </article>
+      </aside>
+
+      <article class="card c-timeline">
+        <div class="card-h"><h3 data-t="Duygu Değişim Zaman Çizelgesi|Emotion Change Timeline"></h3><span class="muted small tag-src" data-t="Her satır bir kanal; renk sinyal grubunu gösterir|Each row is a channel; colour shows the signal group"></span></div>
+        <div class="card-b">
+          <div class="tl-wrap"><canvas class="tl" id="tl"></canvas></div>
+          <div class="legend" id="legend"></div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ HISTORY ============ -->
+  <section class="view" id="view-history" hidden>
+    <div class="page-h"><div><h2 data-t="Görüşme Geçmişi|Interview History"></h2><p data-t="Yalnızca adayın saklama izni verdiği görüşmelerin türetilmiş özetleri burada tutulur. Ham görüntü ve ses hiçbir zaman kaydedilmez.|Only derived summaries of interviews whose candidates consented to storage are kept here. Raw video and audio are never recorded."></p></div>
+      <div class="acts"><button class="btn danger" id="b-wipe" data-t="Tüm kayıtları sil|Delete all records"></button></div></div>
+    <div class="card"><div class="card-b"><div id="hist"></div></div></div>
+    <div class="notice info"><div id="store-where"></div></div>
+  </section>
+
+  <!-- ============ REPORT ============ -->
+  <section class="view" id="view-report" hidden>
+    <div class="page-h"><div><h2 data-t="Mülakat Sonu Raporu|Post-Interview Report"></h2><p data-t="Görüşme bittiğinde otomatik oluşturulur. Gözlemlenen sinyalleri özetler; adayı puanlamaz.|Generated automatically when an interview ends. Summarises observed signals; does not score the candidate."></p></div>
+      <div class="acts"><button class="btn" id="b-save" data-t="Geçmişe kaydet|Save to history"></button><button class="btn primary" id="b-pdf" data-t="PDF indir|Download PDF"></button></div></div>
+    <div id="rep"></div>
+  </section>
+
+  <!-- ============ CONSENT ============ -->
+  <section class="view" id="view-consent" hidden>
+    <div class="page-h"><div><h2 data-t="Açık Rıza ve Veri Gizliliği|Explicit Consent & Data Privacy"></h2><p data-t="Gerçek bir görüşmede analiz, aday bilgilendirilip açık rıza vermeden başlatılamaz. Her kanal ayrı onaylanır; onaylanmayan kanal analiz edilmez.|In a real interview, analysis cannot start until the candidate is informed and gives explicit consent. Each channel is approved separately; unapproved channels are not analysed."></p></div></div>
+    <div class="card"><div class="card-b">
+      <form class="form" id="consent-form">
+        <div class="field"><label for="c-code" data-t="Aday kodu (takma ad önerilir)|Candidate code (pseudonym recommended)"></label><input type="text" id="c-code" data-ph="ör. ADY-2026-014|e.g. CND-2026-014"></div>
+        <label class="check"><input type="checkbox" id="c-inform"><span><span data-t="Aday, analizin amacı ve sınırları hakkında bilgilendirildi.|The candidate was informed about the purpose and limits of the analysis."></span><div class="d" data-t="Sonuçlar olasılıksal tahmindir; dürüstlük, yetkinlik veya işe uygunluk kararı için kullanılmaz.|Results are probabilistic estimates; they are not used to judge honesty, competence or suitability."></div></span></label>
+        <label class="check"><input type="checkbox" id="c-face"><span><span data-t="Yüz ifadesi analizine izin veriyorum.|I consent to facial expression analysis."></span><div class="d" data-t="Görüntü tarayıcıda işlenir; kare kaydedilmez.|Video is processed in the browser; no frames are stored."></div></span></label>
+        <label class="check"><input type="checkbox" id="c-voice"><span><span data-t="Ses tonu analizine izin veriyorum.|I consent to voice tone analysis."></span><div class="d" data-t="Yalnızca perde, şiddet, hız gibi akustik ölçümler çıkarılır; ses kaydedilmez.|Only acoustic measures such as pitch, loudness and rate are extracted; audio is not recorded."></div></span></label>
+        <label class="check"><input type="checkbox" id="c-text"><span><span data-t="Konuşmanın metne dönüştürülmesine ve dil analizine izin veriyorum.|I consent to transcription and language analysis."></span><div class="d" data-t="Tarayıcının konuşma tanıma hizmeti metni bir sunucuda işleyebilir.|The browser's speech recognition service may process text on a server."></div></span></label>
+        <label class="check"><input type="checkbox" id="c-store"><span><span data-t="Görüşme özetinin geçmişte saklanmasına izin veriyorum (isteğe bağlı).|I consent to storing the interview summary in history (optional)."></span><div class="d" data-t="Saklanan: zaman çizelgesi, ölçüm özetleri, anahtar kelimeler. İstendiğinde silinir.|Stored: timeline, measurement summaries, key words. Deleted on request."></div></span></label>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <button class="btn primary" type="submit" data-t="Rızayı kaydet|Record consent"></button>
+          <button class="btn" type="button" id="c-revoke" data-t="Rızayı geri çek|Withdraw consent"></button>
+          <span class="small muted" id="c-status"></span>
+        </div>
+      </form>
+    </div></div>
+    <div class="card"><div class="card-b">
+      <h3 style="font-size:15px" data-t="Bu prototipte veri nasıl işlenir?|How this prototype handles data"></h3>
+      <ul class="obs" id="privacy-list"></ul>
+    </div></div>
+  </section>
+
+  <!-- ============ FEATURES ============ -->
+  <section class="view" id="view-features" hidden>
+    <div class="page-h"><div><h2 data-t="Özellik Haritası|Feature Map"></h2><p data-t="Her özelliğin arayüzde nerede olduğu ve bu prototipte gerçekten ne yaptığı. “Sezgisel” etiketli bileşenler eğitilmiş bir duygu modeli değil, açıkça tanımlanmış kurallardır.|Where each feature lives in the interface and what it actually does in this prototype. Components marked “Heuristic” are explicitly defined rules, not a trained emotion model."></p></div></div>
+    <div class="card"><div class="card-b"><div class="tbl-wrap"><table id="feat-tbl"></table></div></div></div>
+  </section>
+
+  <!-- ============ OPTIONS ============ -->
+  <section class="view" id="view-options" hidden>
+    <div class="page-h"><div><h2 data-t="Ayarlar|Options"></h2></div></div>
+    <div class="card"><div class="card-b form">
+      <div class="field"><label for="o-asr" data-t="Konuşma tanıma dili|Speech recognition language"></label>
+        <select id="o-asr"><option value="tr-TR">Türkçe (tr-TR)</option><option value="en-US">English (en-US)</option></select>
+        <span class="small muted" data-t="Dil analizi her cümlenin dilini ayrıca otomatik tespit eder.|Language analysis also auto-detects the language of each sentence."></span></div>
+      <div class="field"><label for="o-sens" data-t="Uyarı hassasiyeti|Alert sensitivity"></label>
+        <select id="o-sens"><option value="low" data-t="Düşük|Low"></option><option value="mid" selected data-t="Orta|Medium"></option><option value="high" data-t="Yüksek|High"></option></select></div>
+      <div class="field"><label for="o-theme" data-t="Tema|Theme"></label>
+        <select id="o-theme"><option value="system" data-t="Sistem|System"></option><option value="light" data-t="Açık|Light"></option><option value="dark" data-t="Koyu|Dark"></option></select></div>
+    </div></div>
+  </section>
+  </div>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script src="face-api.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+"use strict";
+/* ================= utilities ================= */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const S={lang:'tr',route:'live',source:'demo',sess:null,lastReport:null,viewReport:null,
+  face:{ready:false,loading:false,err:null},caps:{},media:{stream:null,actx:null,an:null,buf:null,fileNode:null,fileURL:null},
+  asr:{rec:null,on:false,mode:'none',partial:''},
+  consent:{given:false,code:'',inform:false,face:false,voice:false,text:false,store:false,at:null},
+  opts:{asr:'tr-TR',sens:'mid',theme:'system'},camOn:true,micOn:true,colors:{}};
+const L=(tr,en)=>S.lang==='en'?en:tr;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), pos=x=>x>0?x:0;
+const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0;
+const sd=a=>{if(a.length<2)return 0;const m=mean(a);return Math.sqrt(mean(a.map(x=>(x-m)*(x-m))))};
+const median=a=>{if(!a.length)return 0;const b=[...a].sort((x,y)=>x-y);return b[Math.floor(b.length/2)]};
+const pct=(a,p)=>{if(!a.length)return 0;const b=[...a].sort((x,y)=>x-y);return b[clamp(Math.floor(p*(b.length-1)),0,b.length-1)]};
+const fmt=s=>{s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ================= emotion categories ================= */
+const CATS={
+ happiness:{g:'pos',c:'pos-1',tr:'Mutluluk',en:'Happiness'},
+ joy:{g:'pos',c:'pos-2',tr:'Sevinç',en:'Joy'},
+ excitement:{g:'pos',c:'pos-2',tr:'Heyecan',en:'Excitement'},
+ satisfaction:{g:'pos',c:'pos-3',tr:'Memnuniyet',en:'Contentment'},
+ confident:{g:'pos',c:'pos-1',tr:'Özgüvenli ifade',en:'Confident expression'},
+ relaxed:{g:'pos',c:'pos-3',tr:'Rahatlık',en:'Ease'},
+ motivated:{g:'pos',c:'pos-2',tr:'Motivasyon',en:'Motivation'},
+ anger:{g:'neg',c:'neg-2',tr:'Öfke',en:'Anger'},
+ irritation:{g:'neg',c:'neg-1',tr:'Kızgınlık',en:'Irritation'},
+ worry:{g:'neg',c:'neg-3',tr:'Endişe',en:'Worry'},
+ anxiety:{g:'neg',c:'neg-1',tr:'Kaygı belirtileri',en:'Signs of anxiety'},
+ sadness:{g:'neg',c:'neg-2',tr:'Üzüntü',en:'Sadness'},
+ stress:{g:'neg',c:'neg-1',tr:'Stres belirtileri',en:'Signs of stress'},
+ disappointment:{g:'neg',c:'neg-3',tr:'Hayal kırıklığı',en:'Disappointment'},
+ tension:{g:'neg',c:'neg-2',tr:'Gerginlik',en:'Tension'},
+ fatigue:{g:'neg',c:'neg-3',tr:'Yorgunluk belirtileri',en:'Signs of fatigue'},
+ neutral:{g:'neu',c:'neu-1',tr:'Nötr ifade',en:'Neutral expression'},
+ nochange:{g:'neu',c:'neu-3',tr:'Duygusal değişim gözlenmedi',en:'No emotional change observed'},
+ uncertain:{g:'unc',c:'unc-1',tr:'Belirsiz duygu',en:'Ambiguous emotion'},
+ insufficient:{g:'unc',c:'unc-2',tr:'Yeterli veri yok',en:'Insufficient data'}};
+const GROUPS={pos:{tr:'Olumlu sinyal',en:'Positive signal',c:'pos-1'},neg:{tr:'Zorlayıcı sinyal',en:'Challenging signal',c:'neg-1'},neu:{tr:'Nötr',en:'Neutral',c:'neu-3'},unc:{tr:'Belirsiz analiz',en:'Uncertain analysis',c:'unc-1'}};
+const cn=k=>CATS[k]?CATS[k][S.lang]:k;
+const gn=g=>GROUPS[g][S.lang];
+const col=n=>S.colors[n]||'#888';
+function readColors(){const cs=getComputedStyle(document.documentElement);['pos-1','pos-2','pos-3','neg-1','neg-2','neg-3','neu-1','neu-2','neu-3','unc-1','unc-2','ink','ink-2','ink-3','line','line-2','surface','surface-2','accent','bg'].forEach(k=>S.colors[k]=cs.getPropertyValue('--'+k).trim())}
+const catColor=k=>col(CATS[k]?CATS[k].c:'neu-1');
+const valence=d=>{let v=0;for(const k in d){const g=CATS[k]&&CATS[k].g;if(g==='pos')v+=d[k];else if(g==='neg')v-=d[k]}return v};
+function normalize(sc){let s=0;for(const k in sc)s+=pos(sc[k]);const o={};if(s<=0)return{neutral:1};for(const k in sc)if(sc[k]>0)o[k]=sc[k]/s;return o}
+function topOf(d){let best='neutral',bv=-1,sec=0;for(const k in d){if(d[k]>bv){sec=bv;bv=d[k];best=k}else if(d[k]>sec)sec=d[k]}return{k:best,v:bv,second:Math.max(0,sec)}}
+
+/* ================= session ================= */
+function newSession(source){
+  return {id:'s'+Date.now().toString(36),source,startedAt:new Date().toISOString(),t:0,running:false,paused:false,ended:false,
+   consent:{...S.consent},questions:[],timeline:[],faceEvents:[],tx:[],kw:{},sugg:[],alerts:[],conflicts:[],changes:[],
+   vframes:[],vall:{speech:0,frames:0,pitches:[],rates:[],pauses:[],sudden:0,vols:[],varis:[],jits:[]},vbase:null,vbaseAcc:[],
+   face:{base:null,baseAcc:[],sm:null,lastSeen:-99,detN:0,tryN:0,q:0,res:null,moves:[],prevVec:null,lastEvt:-99},
+   chan:{face:null,voice:null,text:null},fused:null,cur:{k:'insufficient',since:0,cand:null,candSince:0,conf:0},
+   qual:{face:[],voice:[],text:[]},lastTL:-1,lastFuse:-1,lastSugg:-99,suggKey:null,negSince:null,lowQSince:null,lastAlert:{},speechMs:0};
+}
+function curQ(sess){return sess.questions.length?sess.questions.length-1:-1}
+
+/* ================= router ================= */
+const ROUTES=['live','history','report','consent','features','options'];
+function route(){let r=(location.hash||'#live').slice(1);if(!ROUTES.includes(r))r='live';S.route=r;
+  ROUTES.forEach(x=>{$('#view-'+x).hidden=x!==r});$$('.side a').forEach(a=>a.setAttribute('aria-current',a.dataset.route===r?'page':'false'));
+  if(r==='history')renderHistory();if(r==='report')renderReportView();if(r==='features')renderFeatures();if(r==='consent')renderConsent();if(r==='live')requestAnimationFrame(()=>{sizeCanvases();drawTimeline()});}
+window.addEventListener('hashchange',route);
+
+/* ================= i18n ================= */
+function applyLang(){document.documentElement.lang=S.lang;
+  $$('[data-t]').forEach(e=>{const p=e.dataset.t.split('|');e.textContent=S.lang==='en'?p[1]:p[0]});
+  $$('[data-ph]').forEach(e=>{const p=e.dataset.ph.split('|');e.placeholder=S.lang==='en'?p[1]:p[0]});
+  $('#lang-tr').setAttribute('aria-pressed',S.lang==='tr');$('#lang-en').setAttribute('aria-pressed',S.lang==='en');
+  renderLegend();renderStatus();renderEngines();renderLive(true);renderTranscript();renderFeed();renderQList();
+  if(S.route!=='live')route();store.set('aei-lang',S.lang);$('#b-pause-l').textContent=S.sess&&S.sess.paused?L('Devam et','Resume'):L('Duraklat','Pause');}
+
+/* ================= status / engines ================= */
+function renderStatus(){const s=S.sess,dot=$('#st-dot'),t=$('#st-text');dot.className='dot';
+  if(!s||!s.running){t.textContent=s&&s.ended?L('Görüşme tamamlandı','Interview ended'):L('Hazır','Ready')}
+  else if(s.paused){dot.classList.add('paused');t.textContent=L('Duraklatıldı','Paused')}
+  else if(s.source==='demo'){dot.classList.add('sim');t.textContent=L('Simülasyon çalışıyor','Simulation running')}
+  else{dot.classList.add('live');t.textContent=L('Canlı analiz','Live analysis')}
+  $('#b-start').disabled=!!(s&&s.running);$('#b-pause').disabled=!(s&&s.running);$('#b-end').disabled=!(s&&s.running);
+  $$('#src-seg button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.src===S.source);b.disabled=!!(s&&s.running)});
+  $('#sim-notice').hidden=S.source!=='demo';}
+function setEngine(id,cls,txt){const e=$(id);e.className='engine tag-src '+cls;e.textContent=txt}
+function renderEngines(){
+  if(S.source==='demo'){setEngine('#eng-face','sim',L('Simüle girdi','Simulated input'));setEngine('#eng-voice','sim',L('Simüle girdi','Simulated input'));setEngine('#eng-asr','sim',L('Senaryo metni','Scripted text'));return}
+  if(S.face.err)setEngine('#eng-face','off',L('Yüz modeli yüklenemedi','Face model unavailable'));
+  else setEngine('#eng-face','real',L('face-api modeli + kurallar','face-api model + rules'));
+  setEngine('#eng-voice','real',L('Web Audio ölçümü + kurallar','Web Audio measures + rules'));
+  const m=S.asr.mode;setEngine('#eng-asr',m==='none'?'':'real',m==='browser'?L('Tarayıcı konuşma tanıma','Browser speech recognition'):m==='dictation'?L('Claude dikte','Claude dictation'):L('Elle giriş','Manual entry'));}
+
+/* ================= alerts / toasts ================= */
+function pushAlert(kind,key,tr,en,cool){const s=S.sess;if(!s)return;cool=cool==null?20:cool;
+  if(s.lastAlert[key]!=null&&s.t-s.lastAlert[key]<cool)return;s.lastAlert[key]=s.t;
+  s.alerts.unshift({t:s.t,kind,tr,en});toast(kind,L(tr,en));renderFeed()}
+function toast(kind,msg){const d=el('div','toast '+kind,msg);$('#toasts').appendChild(d);setTimeout(()=>d.remove(),5200);while($('#toasts').children.length>3)$('#toasts').firstChild.remove()}
+function renderFeed(){const f=$('#feed');f.replaceChildren();const a=S.sess?S.sess.alerts:[];
+  $('#alert-n').textContent=a.length?a.length+' '+L('kayıt','items'):'';
+  if(!a.length){f.appendChild(el('div','muted small',L('Henüz uyarı yok. Belirgin değişim, kanal uyuşmazlığı veya veri kalitesi sorunu olduğunda burada görünür.','No alerts yet. Marked changes, channel mismatches and data quality issues appear here.')));return}
+  a.slice(0,40).forEach(x=>{const d=el('div','fi '+x.kind);d.appendChild(el('span','tm',fmt(x.t)));d.appendChild(el('span','',S.lang==='en'?x.en:x.tr));f.appendChild(d)})}
+function renderQList(){const f=$('#qlist');f.replaceChildren();const q=S.sess?S.sess.questions:[];
+  if(!q.length){f.appendChild(el('div','muted small',L('Soruları üst çubuktan başlatın; rapor her soru için sinyal değişimlerini ayrı gösterir.','Start questions from the top bar; the report shows signal changes per question.')));return}
+  q.forEach((x,i)=>{const d=el('div','fi info');d.appendChild(el('span','tm',fmt(x.t)));d.appendChild(el('span','',(i+1)+'. '+x.text));if(i===q.length-1&&S.sess.running)d.style.borderLeftColor=col('accent');f.appendChild(d)})}
+
+/* ================= media: live & file ================= */
+async function ensureACtx(){if(!S.media.actx){const AC=window.AudioContext||window.webkitAudioContext;S.media.actx=new AC()}if(S.media.actx.state==='suspended')await S.media.actx.resume();return S.media.actx}
+function attachAnalyser(node){const an=S.media.actx.createAnalyser();an.fftSize=2048;node.connect(an);S.media.an=an;S.media.buf=new Float32Array(an.fftSize)}
+async function startLive(){const c=S.consent;const wantV=c.face,wantA=c.voice||c.text;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nomedia');
+  const stream=await navigator.mediaDevices.getUserMedia({video:wantV?{width:{ideal:640},height:{ideal:480},facingMode:'user'}:false,audio:wantA?{echoCancellation:true,noiseSuppression:false,autoGainControl:false}:false});
+  S.media.stream=stream;const v=$('#vid');v.srcObject=stream;v.muted=true;await v.play().catch(()=>{});
+  $('#stage').classList.add('mirror');
+  if(stream.getAudioTracks().length&&c.voice){await ensureACtx();attachAnalyser(S.media.actx.createMediaStreamSource(stream))}
+  stream.getTracks().forEach(tr=>tr.addEventListener('ended',()=>{if(S.sess&&S.sess.running)pushAlert('qual','dev-ended','Kamera veya mikrofon bağlantısı kesildi.','Camera or microphone disconnected.',5);updateCamBadge()}));
+}
+async function startFile(file){const v=$('#vid');v.srcObject=null;if(S.media.fileURL)URL.revokeObjectURL(S.media.fileURL);
+  S.media.fileURL=URL.createObjectURL(file);v.src=S.media.fileURL;v.muted=false;$('#stage').classList.remove('mirror');
+  await ensureACtx();if(!S.media.fileNode){S.media.fileNode=S.media.actx.createMediaElementSource(v);S.media.fileNode.connect(S.media.actx.destination)}
+  if(S.consent.voice)attachAnalyser(S.media.fileNode);
+  v.onended=()=>{if(S.sess&&S.sess.running){toast('info',L('Video bitti; rapor oluşturuluyor.','Video finished; building report.'));endSession()}};
+  await v.play();}
+function stopMedia(){const m=S.media;if(m.stream){m.stream.getTracks().forEach(t=>t.stop());m.stream=null}
+  const v=$('#vid');v.pause();v.srcObject=null;if(m.an){try{m.an.disconnect()}catch(e){}m.an=null}stopASR()}
+
+/* ================= speech recognition ================= */
+function startASR(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR||!S.consent.text){S.asr.mode='none';renderEngines();return}
+  try{const r=new SR();r.lang=S.opts.asr;r.continuous=true;r.interimResults=true;
+    r.onresult=e=>{let part='';for(let i=e.resultIndex;i<e.results.length;i++){const res=e.results[i];if(res.isFinal)addTranscript(res[0].transcript,'asr',res[0].confidence);else part+=res[0].transcript}S.asr.partial=part;renderTranscript()};
+    r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){S.asr.on=false;S.asr.mode='none';renderEngines();showDictIfAny();pushAlert('qual','asr-den','Tarayıcı konuşma tanımaya izin vermedi; transkripti elle girin veya dikteyi kullanın.','The browser refused speech recognition; type the transcript or use dictation.',60)}};
+    r.onend=()=>{if(S.asr.on&&S.sess&&S.sess.running&&!S.sess.paused&&S.micOn){try{r.start()}catch(e){}}};
+    S.asr.rec=r;S.asr.on=true;S.asr.mode='browser';r.start();}catch(e){S.asr.mode='none'}renderEngines()}
+function stopASR(){S.asr.on=false;if(S.asr.rec){try{S.asr.rec.stop()}catch(e){}}S.asr.partial='';if(S.caps.dict&&S.asr.mode==='dictation'){S.caps.dict.stop().catch(()=>{})}}
+function showDictIfAny(){$('#b-dict').hidden=!S.caps.dict}
+
+/* ================= audio frame engine ================= */
+const FR=0.05; // 50ms frames
+function detectPitch(buf,sr){const N=buf.length>>1,x=new Float32Array(N);for(let i=0;i<N;i++)x[i]=(buf[2*i]+buf[2*i+1])*.5;const s2=sr/2;
+  const minL=Math.floor(s2/420),maxL=Math.min(N-64,Math.ceil(s2/70));let e0=0;for(let i=0;i<N;i++)e0+=x[i]*x[i];if(e0<1e-6)return 0;
+  const r=new Float32Array(maxL+2);let best=0,bl=0;
+  for(let l=minL;l<=maxL+1;l++){let s=0,e1=0,e2=0;const M=N-l;for(let i=0;i<M;i++){s+=x[i]*x[i+l];e1+=x[i]*x[i];e2+=x[i+l]*x[i+l]}r[l]=s/Math.sqrt(e1*e2+1e-12);if(l<=maxL&&r[l]>best){best=r[l];bl=l}}
+  if(best<0.55||!bl)return 0;
+  const hl=Math.round(bl/2);if(hl>=minL&&r[hl]>0.88*best)bl=hl;
+  const a=r[bl-1]||0,b=r[bl],c=r[bl+1]||0,d=a-2*b+c,off=d?0.5*(a-c)/d:0;return s2/(bl+clamp(off,-1,1))}
+function audioTick(s){const m=S.media;if(!m.an||!S.micOn||!s.consent.voice){pushFrame(s,{t:s.t,db:-100,pitch:0,speech:false,off:true});return}
+  m.an.getFloatTimeDomainData(m.buf);let e=0;for(let i=0;i<m.buf.length;i++)e+=m.buf[i]*m.buf[i];const rms=Math.sqrt(e/m.buf.length),db=20*Math.log10(rms+1e-9);
+  const recent=s.vframes.slice(-120).map(f=>f.db).filter(x=>x>-99);const floor=recent.length>20?pct(recent,0.15):-60;
+  const speech=db>Math.max(floor+9,-52);const pitch=speech?detectPitch(m.buf,m.actx.sampleRate):0;
+  pushFrame(s,{t:s.t,db,pitch:pitch>60&&pitch<450?pitch:0,speech,wave:m.buf})}
+function pushFrame(s,f){s.vframes.push(f);if(s.vframes.length>400)s.vframes.shift();s.vall.frames++;if(f.speech){s.vall.speech++;s.vall.vols.push(f.db);if(f.pitch)s.vall.pitches.push(f.pitch)}}
+const st=p=>12*Math.log2(p/100);
+function voiceFeatures(s){const W=8,fr=s.vframes.filter(f=>f.t>s.t-W);if(fr.length<20)return null;
+  const off=fr.every(f=>f.off);const sp=fr.filter(f=>f.speech),speechSec=sp.length*FR;
+  const voiced=sp.filter(f=>f.pitch>0),pst=voiced.map(f=>st(f.pitch));
+  let jd=[];for(let i=1;i<fr.length;i++){if(fr[i].pitch&&fr[i-1].pitch){const d=Math.abs(st(fr[i].pitch)-st(fr[i-1].pitch));if(d<2.5)jd.push(d)}}
+  const pauses=[];let run=0,seenSp=false;for(const f of fr){if(f.speech){if(seenSp&&run*FR>=0.35)pauses.push(run*FR);run=0;seenSp=true}else run++}
+  const trailing=run*FR;
+  let syl=0;for(let i=2;i<fr.length-2;i++){const f=fr[i];if(!f.speech)continue;if(f.db>fr[i-1].db&&f.db>=fr[i+1].db){const lo=Math.min(fr[i-2].db,fr[i+2].db,fr[i-1].db,fr[i+1].db);if(f.db-lo>2.2)syl++}}
+  let sudden=0,lastS=-9;for(let i=10;i<fr.length-10;i++){if(i-lastS<10)continue;const a=fr.slice(i-10,i),b2=fr.slice(i,i+10);if(a.filter(f=>f.speech).length<7||b2.filter(f=>f.speech).length<7)continue;if(Math.abs(mean(b2.filter(f=>f.speech).map(f=>f.db))-mean(a.filter(f=>f.speech).map(f=>f.db)))>8){sudden++;lastS=i}}
+  let end=null;for(let i=fr.length-1;i>8;i--){if(!fr[i].speech&&fr[i-1].speech){let sil=0;for(let j=i;j<fr.length&&!fr[j].speech;j++)sil++;if(sil*FR<0.3)continue;const seg=fr.slice(Math.max(0,i-12),i).filter(f=>f.pitch);if(seg.length>=4){const xs=seg.map(f=>f.t),ys=seg.map(f=>st(f.pitch)),mx=mean(xs),my=mean(ys);let nu=0,de=0;xs.forEach((x,k)=>{nu+=(x-mx)*(ys[k]-my);de+=(x-mx)*(x-mx)});const sl=de?nu/de:0;end=sl>5?'rise':sl<-5?'fall':'flat'}break}}
+  return{off,speechSec,ratio:sp.length/fr.length,pitch:voiced.length?2**(median(pst)/12)*100:0,pvar:sd(pst),jit:jd.length>4?mean(jd):0,vol:sp.length?mean(sp.map(f=>f.db)):-100,
+    vstd:sd(sp.map(f=>f.db)),pauses,trailing,rate:speechSec>0.8?syl/speechSec:0,sudden,end,nvoiced:voiced.length}}
+function voiceAnalyze(s){const F=voiceFeatures(s);if(!F)return null;const obs=[];
+  if(F.off)return{q:0,scores:{insufficient:1},F,obs:[{tr:'Mikrofon kapalı veya ses analizi için izin yok.',en:'Microphone off or no consent for voice analysis.'}]};
+  // baseline: first ~20s of speech
+  if(!s.vbase&&F.speechSec>2&&F.nvoiced>15){s.vbaseAcc.push({p:F.pitch,r:F.rate,v:F.vol,pv:F.pvar});if(s.vbaseAcc.length>=24){s.vbase={p:median(s.vbaseAcc.map(x=>x.p)),r:median(s.vbaseAcc.map(x=>x.r).filter(x=>x>0))||4,v:median(s.vbaseAcc.map(x=>x.v)),pv:median(s.vbaseAcc.map(x=>x.pv))};pushAlert('good','vbase','Konuşmacının kişisel ses baz çizgisi oluşturuldu; ses ölçümleri artık bu baza göre yorumlanıyor.','Speaker voice baseline established; voice measures are now read relative to it.',9999)}}
+  const B=s.vbase||{p:F.pitch||160,r:4.2,v:F.vol,pv:2.2};
+  let q=clamp(F.speechSec/3,0,1)*(F.nvoiced>8?1:0.5)*(s.vbase?1:0.6);
+  if(F.speechSec<0.6){q=Math.min(q,0.15)}
+  const dP=B.p&&F.pitch?(F.pitch-B.p)/B.p:0,rr=F.rate&&B.r?F.rate/B.r:1,dV=F.vol-B.v,pv=F.pvar,jit=F.jit;
+  const longP=F.pauses.filter(p=>p>1.2).length+(F.trailing>1.5?1:0),manyP=F.pauses.length>=4;
+  const sc={neutral:0.35};
+  sc.excitement=pos(rr-1.08)*2.2+pos(pv-2.6)*0.35+pos(dP-0.05)*2+(F.end==='rise'?0.1:0);
+  sc.motivated=pos(rr-1.0)*1.2+pos(pv-2.2)*0.25+(F.end==='fall'?0.15:0);
+  sc.anxiety=pos(jit-0.32)*2.4+pos(dP-0.07)*2.4+longP*0.18+(manyP?0.15:0);
+  sc.worry=longP*0.22+(F.end==='rise'?0.18:0)+pos(-dV-2)*0.05+pos(jit-0.3)*0.8;
+  sc.stress=pos(dP-0.06)*2+pos(F.sudden-1)*0.2+pos(jit-0.3)*1.2+pos(rr-1.15)*0.6;
+  sc.tension=pos(dP-0.04)*2*pos(2.2-pv)+pos(1.8-pv)*0.25*(dP>0.02?1:0.3)+pos(F.vstd>0&&F.vstd<3.5?0.2:0);
+  const angerCues=(dV>5?1:0)+(dP>0.1?1:0)+(F.sudden>=3?1:0)+(rr>1.15?1:0);
+  sc.anger=angerCues>=3?0.5+pos(dV-5)*0.06:0;sc.irritation=angerCues===2&&dV>3?0.35:0;
+  if(dV>5&&angerCues<3)obs.push({tr:'Ses şiddeti baz çizgisinin üzerinde; yüksek ses tek başına öfke göstergesi sayılmadı.',en:'Loudness above baseline; loudness alone was not treated as anger.'});
+  sc.fatigue=pos(0.9-rr)*5*pos(1.9-pv)*(dV<-2?1.4:0.7)+(longP>1&&pv<1.6?0.1:0);
+  if(dV<-4&&sc.fatigue<0.2)obs.push({tr:'Ses şiddeti düşük; düşük ses tek başına yorgunluk veya özgüven eksikliği olarak yorumlanmadı.',en:'Low loudness; this alone was not read as fatigue or low confidence.'});
+  sc.sadness=pos(-dP-0.05)*3*pos(2-pv);
+  sc.relaxed=pos(0.6-Math.abs(rr-1))*0.5+pos(0.32-jit)*1+(longP===0?0.15:0);
+  sc.confident=(F.end==='fall'?0.25:0)+(longP===0&&F.pauses.length<=2?0.2:0)+pos(0.3-jit)*0.6+pos(pv-1.8)*0.1;
+  sc.happiness=pos(dP-0.02)*1*pos(pv-2.4)*0.6;
+  if(rr>1.15)obs.push({tr:`Konuşma hızı baz çizgisinin %${Math.round((rr-1)*100)} üzerinde.`,en:`Speech rate ${Math.round((rr-1)*100)}% above baseline.`});
+  if(rr<0.85&&F.rate)obs.push({tr:`Konuşma hızı baz çizgisinin %${Math.round((1-rr)*100)} altında.`,en:`Speech rate ${Math.round((1-rr)*100)}% below baseline.`});
+  if(dP>0.07)obs.push({tr:'Ses perdesi kişisel ortalamanın üzerine çıktı.',en:'Pitch rose above the personal average.'});
+  if(jit>0.38)obs.push({tr:'Perdede kısa süreli dalgalanma (titreme) arttı.',en:'Short-term pitch fluctuation (tremor) increased.'});
+  if(F.trailing>1.5||F.pauses.some(p=>p>1.5))obs.push({tr:`Uzun duraksama (${Math.max(F.trailing,...F.pauses,0).toFixed(1)} sn) — düşünme veya cevap oluşturma sürecine işaret edebilir.`,en:`Long pause (${Math.max(F.trailing,...F.pauses,0).toFixed(1)} s) — may reflect thinking or composing an answer.`});
+  if(pv<1.5&&F.nvoiced>20)obs.push({tr:'Tonlama monoton aralıkta.',en:'Intonation in a monotone range.'});
+  if(F.sudden>=3)obs.push({tr:'Ses seviyesinde ani değişimler gözlendi.',en:'Sudden changes in loudness observed.'});
+  if(!s.vbase)obs.push({tr:'Kişisel baz çizgisi oluşturuluyor; şimdilik genel varsayılanlar kullanılıyor.',en:'Building personal baseline; general defaults in use for now.'});
+  if(q<0.2)return{q,scores:{insufficient:1},F,obs:[{tr:'Analiz için yeterli konuşma yok.',en:'Not enough speech to analyse.'}]};
+  return{q,scores:sc,F,obs}}
+
+/* ================= face engine ================= */
+const FACE_MODEL_URL='models';
+async function loadFace(){if(S.face.ready||S.face.loading)return;if(!window.faceapi){S.face.err='nolib';renderEngines();return}
+  S.face.loading=true;try{await faceapi.nets.tinyFaceDetector.loadFromUri(FACE_MODEL_URL);await faceapi.nets.faceLandmark68TinyNet.loadFromUri(FACE_MODEL_URL);await faceapi.nets.faceExpressionNet.loadFromUri(FACE_MODEL_URL);S.face.ready=true;S.face.err=null}
+  catch(e){S.face.err=String(e&&e.message||e);console.warn('face model',e)}S.face.loading=false;renderEngines()}
+const P=(pts,i)=>pts[i];const D=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);const MP=(pts,ids)=>({x:mean(ids.map(i=>pts[i].x)),y:mean(ids.map(i=>pts[i].y))});
+function landmarkFeats(pts){const le=MP(pts,[36,37,38,39,40,41]),re=MP(pts,[42,43,44,45,46,47]),iod=D(le,re)||1;
+  const bl=mean([17,18,19,20,21].map(i=>pts[i].y)),br=mean([22,23,24,25,26].map(i=>pts[i].y));
+  const etl=mean([37,38].map(i=>pts[i].y)),etr=mean([43,44].map(i=>pts[i].y));
+  const ear=((D(P(pts,37),P(pts,41))+D(P(pts,38),P(pts,40)))/(2*D(P(pts,36),P(pts,39)))+(D(P(pts,43),P(pts,47))+D(P(pts,44),P(pts,46)))/(2*D(P(pts,42),P(pts,45))))/2;
+  const mc=(pts[51].y+pts[57].y)/2,cy=(pts[48].y+pts[54].y)/2;
+  return{brow:((etl-bl)+(etr-br))/2/iod,inner:D(P(pts,21),P(pts,22))/iod,ear,corner:(mc-cy)/iod,mw:D(P(pts,48),P(pts,54))/iod,
+    lipH:(D(P(pts,50),P(pts,61))+D(P(pts,52),P(pts,63))+D(P(pts,58),P(pts,67))+D(P(pts,56),P(pts,65)))/4/iod,gap:D(P(pts,62),P(pts,66))/iod,nose:{x:pts[30].x/iod,y:pts[30].y/iod}}}
+let faceBusy=false;
+async function faceTick(){const s=S.sess;if(!s||!s.running||s.paused||s.source==='demo'||!S.face.ready||faceBusy||!S.camOn||!s.consent.face)return;
+  const v=$('#vid');if(v.readyState<2||!v.videoWidth)return;faceBusy=true;s.face.tryN++;
+  try{const r=await faceapi.detectSingleFace(v,new faceapi.TinyFaceDetectorOptions({inputSize:224,scoreThreshold:0.4})).withFaceLandmarks(true).withFaceExpressions();
+    if(r){const pts=r.landmarks.positions;const f=landmarkFeats(pts);const box=r.detection.box;
+      ingestFace(s,{expr:{...r.expressions},f,det:r.detection.score,size:box.width/v.videoWidth,box:{x:box.x/v.videoWidth,y:box.y/v.videoHeight,w:box.width/v.videoWidth,h:box.height/v.videoHeight},pts:pts.map(p=>({x:p.x/v.videoWidth,y:p.y/v.videoHeight}))})}
+    else{s.face.res=null}}catch(e){console.warn(e)}faceBusy=false}
+function ingestFace(s,obs){const F=s.face;F.lastSeen=s.t;F.detN++;
+  if(!F.base){F.baseAcc.push(obs.f);if(F.baseAcc.length>=15){const k=Object.keys(obs.f).filter(x=>x!=='nose');F.base={};k.forEach(n=>F.base[n]=median(F.baseAcc.map(o=>o[n])));pushAlert('good','fbase','Yüz için kişisel nötr referans oluşturuldu.','Personal neutral face reference established.',9999)}}
+  const B=F.base||obs.f;const d={brow:obs.f.brow-B.brow,inner:obs.f.inner-B.inner,ear:obs.f.ear-B.ear,corner:obs.f.corner-B.corner,mw:obs.f.mw-B.mw,lipH:obs.f.lipH-B.lipH,gap:obs.f.gap-B.gap};
+  let move=0;if(F.prevNose){move=Math.hypot(obs.f.nose.x-F.prevNose.x,obs.f.nose.y-F.prevNose.y)}F.prevNose=obs.f.nose;
+  const a=0.35;if(!F.sm)F.sm={expr:{...obs.expr},d:{...d}};else{for(const k in obs.expr)F.sm.expr[k]=F.sm.expr[k]*(1-a)+obs.expr[k]*a;for(const k in d)F.sm.d[k]=F.sm.d[k]*(1-a)+d[k]*a}
+  F.res={...obs,d:F.sm.d,expr:F.sm.expr,move,calibrated:!!F.base};}
+function faceAnalyze(s){const F=s.face;const seenAgo=s.t-F.lastSeen;
+  if(!s.consent.face&&s.source!=='demo')return{q:0,scores:{insufficient:1},moves:[],sum:{tr:'Yüz analizi için rıza yok.',en:'No consent for face analysis.'}};
+  if(!S.camOn)return{q:0,scores:{insufficient:1},moves:[],sum:{tr:'Kamera kapalı.',en:'Camera off.'}};
+  if(!F.res||seenAgo>1.5)return{q:0,scores:{insufficient:1},moves:[],sum:{tr:'Yüz tespit edilemiyor (ışık, açı veya mesafe).',en:'Face not detected (light, angle or distance).'}};
+  const e=F.res.expr,d=F.res.d,m=[];
+  const smile=clamp(e.happy*0.8+pos(d.corner)*6+pos(d.mw)*2,0,1);
+  if(d.brow>0.05)m.push(['brow-up','neu']);if(d.brow<-0.04)m.push(['brow-down','neg']);
+  if(d.inner<-0.035)m.push(['furrow','neg']);
+  if(d.ear>0.035)m.push(['eyes-wide','neu']);if(d.ear<-0.04)m.push(smile>0.35?['eyes-squint-smile','pos']:['eyes-narrow','neu']);
+  if(d.corner>0.025)m.push(['corners-up','pos']);if(d.corner<-0.022)m.push(['corners-down','neg']);
+  const press=d.lipH<-0.025&&F.res.f.gap<0.06;if(press)m.push(['lip-press','neg']);
+  if(press&&d.inner<-0.02)m.push(['jaw','neg']);
+  if(smile>0.25)m.push(['smile','pos',Math.round(smile*100)]);
+  const sc={neutral:e.neutral*0.6};
+  sc.happiness=e.happy*0.9+pos(d.corner)*4;sc.joy=pos(e.happy-0.55)*1.5*(d.ear<-0.02||d.gap>0.08?1.3:0.6);
+  sc.satisfaction=e.happy>0.15&&e.happy<0.6?0.35*e.happy+0.15:0.1*e.happy;
+  sc.relaxed=e.neutral*0.35*(press?0.2:1)*(d.inner<-0.03?0.3:1)+0.12*e.happy;
+  sc.confident=(F.res.move<0.03?0.12:0)+0.15*e.neutral*(e.happy>0.1?1.5:1)*(press?0.3:1);
+  sc.excitement=e.surprised*0.6+pos(d.brow)*2*(e.happy>0.2?1:0.4);sc.motivated=e.happy*0.2+e.surprised*0.15;
+  sc.anger=e.angry*0.9+(d.inner<-0.04&&press?0.15:0);sc.irritation=e.disgusted*0.7+e.angry*0.3;
+  sc.tension=(press?0.3:0)+pos(-d.inner)*3+(m.some(x=>x[0]==='jaw')?0.15:0);
+  sc.worry=e.fearful*0.5+pos(d.brow)*1.2*(e.happy<0.1?1:0.2)*(d.inner<-0.02?1.4:0.6);sc.anxiety=e.fearful*0.8+pos(d.ear)*2*(e.happy<0.1?1:0.2);
+  sc.sadness=e.sad*0.85+pos(-d.corner)*3;sc.disappointment=e.sad*0.35+pos(-d.corner)*2*(e.neutral>0.4?1:0.5);
+  sc.stress=e.fearful*0.3+(press?0.15:0)+pos(-d.inner)*2;
+  sc.fatigue=pos(-d.ear-0.04)*6*(smile<0.2?1:0.1);
+  // salient change events
+  const vec=[e.happy,e.sad,e.angry,e.fearful,e.surprised,e.neutral,e.disgusted];
+  if(F.prevVec){const ch=vec.reduce((a2,x,i)=>a2+Math.abs(x-F.prevVec[i]),0);if(ch>0.55&&s.t-F.lastEvt>3){F.lastEvt=s.t;const tk=topOf(normalize(sc)).k;s.faceEvents.push({t:s.t,k:tk,moves:m.map(x=>x[0])});pushAlert('info','fchg','Yüz ifadesinde belirgin değişim: '+CATS[tk].tr+' yönünde.','Marked change in facial expression: towards '+CATS[tk].en+'.',6)}}
+  if(!F.prevVecT||s.t-F.prevVecT>1){F.prevVec=vec;F.prevVecT=s.t}
+  const q=clamp(F.res.det,0,1)*clamp(F.res.size/0.18,0.3,1)*(F.res.calibrated?1:0.7);
+  return{q,scores:sc,moves:m}}
+const MOVES={'brow-up':['Kaşlar yukarı','Brows raised'],'brow-down':['Kaşlar aşağı','Brows lowered'],'furrow':['Kaş arası daralma / alın gerilimi (dolaylı)','Brow furrow / forehead tension (indirect)'],
+ 'eyes-wide':['Gözler belirgin açık','Eyes widened'],'eyes-narrow':['Gözler kısık','Eyes narrowed'],'eyes-squint-smile':['Göz çevresi kası hareketi (gülümsemeyle)','Eye-corner muscle action (with smile)'],
+ 'corners-up':['Ağız köşeleri yukarı','Mouth corners up'],'corners-down':['Ağız köşeleri aşağı','Mouth corners down'],'lip-press':['Dudaklar sıkılı','Lips pressed'],'jaw':['Çene/ağız çevresi gerilimi (dolaylı)','Jaw/mouth-area tension (indirect)'],'smile':['Gülümseme','Smile']};
+const mvName=m=>{const n=MOVES[m[0]][S.lang==='en'?1:0];return m[2]!=null?n+' '+m[2]+'%':n};
+
+/* ================= text analysis ================= */
+const LEX=[
+ // Turkish — positive / confident
+ ['başarabil','tr','confident',1,'conf'],['başarırım','tr','confident',1,'conf'],['hallederim','tr','confident',1,'conf'],['üstesinden gel','tr','confident',1,'conf'],['güveniyorum','tr','confident',1,'conf'],['eminim','tr','confident',1,'conf'],['kesinlikle','tr','confident',.6,'conf','amp'],
+ ['istiyorum','tr','motivated',1,'pos'],['isterim','tr','motivated',.8,'pos'],['öğrenebil','tr','motivated',1,'pos'],['motive','tr','motivated',1,'pos'],['tutku','tr','motivated',1,'pos'],['merak','tr','motivated',.6,'pos'],
+ ['heyecan','tr','excitement',1,'pos','amb-exc'],['memnuniyet','tr','satisfaction',1,'pos'],['memnun','tr','satisfaction',1,'pos'],['keyif','tr','satisfaction',.9,'pos'],['severek','tr','satisfaction',.8,'pos'],['gurur','tr','satisfaction',.8,'pos'],
+ ['mutlu','tr','happiness',1,'pos'],['seviyorum','tr','happiness',.8,'pos'],['sevin','tr','joy',1,'pos'],['harika','tr','happiness',.8,'pos','irony'],['güzel','tr','happiness',.5,'pos','irony'],['rahat','tr','relaxed',1,'pos'],['başardı','tr','joy',.8,'pos'],
+ // Turkish — negative / anxiety / uncertainty
+ ['korkarım','tr','worry',.5,'anx','hedge-kork'],['korku','tr','anxiety',1,'anx'],['korkuyorum','tr','anxiety',1,'anx'],['endişe','tr','worry',1,'anx'],['kaygı','tr','anxiety',1,'anx'],['tedirgin','tr','worry',1,'anx'],['panik','tr','anxiety',1,'anx'],
+ ['bilmiyorum','tr','uncertain',.7,'unc','amb-bilm'],['emin değil','tr','uncertain',1,'unc'],['yapamayabil','tr','worry',1,'anx'],['yapamam','tr','worry',1,'anx'],['zorlan','tr','stress',1,'neg'],['zorlu','tr','stress',.4,'neg'],
+ ['galiba','tr','uncertain',.6,'unc'],['sanırım','tr','uncertain',.5,'unc','hedge'],['belki','tr','uncertain',.5,'unc'],['stres','tr','stress',1,'neg'],['gergin','tr','tension',1,'neg'],['yorgun','tr','fatigue',1,'neg'],['bitkin','tr','fatigue',1,'neg'],['bıktım','tr','fatigue',.8,'neg'],
+ ['sinir','tr','irritation',1,'neg'],['kızgın','tr','irritation',1,'neg'],['kızdım','tr','irritation',1,'neg'],['öfke','tr','anger',1,'neg'],['üzgün','tr','sadness',1,'neg'],['üzül','tr','sadness',1,'neg'],['hayal kırıklığı','tr','disappointment',1,'neg'],['maalesef','tr','disappointment',.6,'neg'],['başaramad','tr','disappointment',1,'neg'],
+ ['istemiyorum','tr','disappointment',.7,'neg','neg-sfx'],['güvenmiyorum','tr','worry',.8,'anx','neg-sfx'],['endişelenmiyorum','tr','relaxed',.7,'pos','neg-sfx'],['korkmuyorum','tr','confident',.7,'conf','neg-sfx'],['zorlanmıyorum','tr','confident',.6,'conf','neg-sfx'],['sevmiyorum','tr','disappointment',.6,'neg','neg-sfx'],
+ // English
+ ['i can','en','confident',1,'conf'],['can do','en','confident',1,'conf'],['confident','en','confident',1,'conf'],['i trust','en','confident',.8,'conf'],['definitely','en','confident',.6,'conf','amp'],['sure','en','confident',.5,'conf'],
+ ['want','en','motivated',.8,'pos'],['learn','en','motivated',.8,'pos'],['motivated','en','motivated',1,'pos'],['passionate','en','motivated',1,'pos'],['curious','en','motivated',.6,'pos'],
+ ['excited','en','excitement',1,'pos','amb-exc'],['exciting','en','excitement',.9,'pos'],['glad','en','satisfaction',.9,'pos'],['pleased','en','satisfaction',1,'pos'],['enjoy','en','satisfaction',.9,'pos'],['proud','en','satisfaction',.8,'pos'],
+ ['happy','en','happiness',1,'pos'],['love','en','happiness',.8,'pos'],['great','en','happiness',.6,'pos','irony'],['wonderful','en','happiness',.8,'pos','irony'],['comfortable','en','relaxed',1,'pos'],['relaxed','en','relaxed',1,'pos'],
+ ["i'm afraid",'en','worry',.5,'anx','hedge-kork'],['afraid','en','anxiety',.8,'anx'],['scared','en','anxiety',1,'anx'],['worried','en','worry',1,'anx'],['worry','en','worry',.8,'anx'],['anxious','en','anxiety',1,'anx'],['nervous','en','anxiety',1,'anx'],['panic','en','anxiety',1,'anx'],
+ ["don't know",'en','uncertain',.7,'unc','amb-bilm'],['not sure','en','uncertain',1,'unc'],['might not','en','worry',.8,'anx'],['struggl','en','stress',1,'neg'],['maybe','en','uncertain',.5,'unc'],['perhaps','en','uncertain',.5,'unc'],['i guess','en','uncertain',.6,'unc'],['i think','en','uncertain',.3,'unc','hedge'],
+ ['stress','en','stress',1,'neg'],['tense','en','tension',1,'neg'],['tired','en','fatigue',1,'neg'],['exhausted','en','fatigue',1,'neg'],['angry','en','anger',1,'neg'],['furious','en','anger',1,'neg'],['annoyed','en','irritation',1,'neg'],['frustrat','en','disappointment',1,'neg'],
+ ['sad','en','sadness',1,'neg'],['upset','en','sadness',.8,'neg'],['disappoint','en','disappointment',1,'neg'],['unfortunately','en','disappointment',.6,'neg'],['failed','en','disappointment',.8,'neg']];
+const TR_NEG=/^(değil|değilim|değildim|değiliz|değildi|değilsin)$/;const EN_NEG=/^(not|no|never|don't|didn't|isn't|wasn't|can't|cannot|won't|aren't|weren't|hardly)$/;
+const IRONY=[/tabii canım/,/ne güzel ya/,/harika ya/,/aman ne güzel/,/yok artık/,/sanki çok/,/yeah,? right/,/oh,? great/,/as if/,/just perfect/,/\(!\)/,/!\?/];
+const BADCTX=/(bozul|berbat|rezalet|felaket|çöktü|kötü|terrible|broke|awful|disaster|crash|worst)/;
+const ANXCTX=/(titri|gergin|korku|elim ayağım|kalbim|nervous|shak|scared|tremb)/;
+function detectLang(text){const t=text.toLowerCase();let tr=(t.match(/[çğışöü]/g)||[]).length*1.5,en=0;
+  (t.match(/\b(ve|bir|bu|ben|çok|için|değil|ama|da|de|mi|ne|şey|olarak|gibi|daha|biraz|evet)\b/g)||[]).forEach(()=>tr++);
+  (t.match(/\b(the|and|is|i|to|of|a|it|that|in|was|my|we|you|but|not|this|for|with)\b/g)||[]).forEach(()=>en++);
+  if(tr===0&&en===0)return{lang:'?',conf:0};return{lang:tr>=en?'tr':'en',conf:Math.abs(tr-en)/(tr+en)}}
+function analyzeText(raw){const dl=detectLang(raw);const lang=dl.lang==='?'?(S.opts.asr.startsWith('en')?'en':'tr'):dl.lang;
+  const low=lang==='tr'?raw.toLocaleLowerCase('tr'):raw.toLowerCase();
+  const tags=[],flags=[];const used=new Array(low.length).fill(false);
+  const lex=LEX.filter(x=>x[1]===lang).sort((a,b)=>b[0].length-a[0].length);
+  for(const [stem,,cat,w,kind,note] of lex){let idx=0;while((idx=low.indexOf(stem,idx))>=0){const before=idx===0||/[\s.,!?;:"'(\-]/.test(low[idx-1]);
+      if(!before||used[idx]){idx+=stem.length;continue}
+      let end=idx+stem.length;while(end<low.length&&/[\p{L}']/u.test(low[end]))end++;
+      if(lang==='en'&&['sad','sure','want','love','great','learn','worry','stress'].includes(stem)&&end-idx>stem.length+3){idx=end;continue}
+      for(let i=idx;i<end;i++)used[i]=true;tags.push({s:idx,e:end,word:raw.slice(idx,end),stem,cat,w,kind,note,neg:false});idx=end}}
+  tags.sort((a,b)=>a.s-b.s);
+  const words=low.split(/\s+/);
+  for(const t of tags){const after=low.slice(t.e).trim().split(/\s+/)[0]||'';const before=low.slice(Math.max(0,t.s-28),t.s).trim().split(/\s+/).slice(-3);
+    let negated=false;if(lang==='tr'&&TR_NEG.test(after.replace(/[.,!?]/g,''))&&t.stem!=='emin değil')negated=true;
+    if(lang==='en'&&before.some(b=>EN_NEG.test(b))&&!['not sure',"don't know",'might not'].includes(t.stem))negated=true;
+    if(negated){t.neg=true;const g=CATS[t.cat].g;t.origCat=t.cat;if(g==='pos'){t.cat=['happiness','joy','satisfaction'].includes(t.cat)?'disappointment':['confident','relaxed'].includes(t.cat)?'worry':'uncertain';t.kind='neg'}else if(g==='neg'){t.cat='relaxed';t.w*=0.5;t.kind='pos'}}
+    if(t.note==='amb-exc'&&ANXCTX.test(low)){t.cat='anxiety';t.kind='anx';t.ctxNote='exc-anx'}}
+  let irony=IRONY.some(r=>r.test(low));const hasPos=tags.some(t=>CATS[t.cat].g==='pos'&&t.w>=.5),hasNeg=tags.some(t=>CATS[t.cat].g==='neg'&&t.w>=.5);
+  if(tags.some(t=>t.note==='irony'&&!t.neg)&&BADCTX.test(low))irony=true;
+  if(irony)flags.push('irony');if(hasPos&&hasNeg)flags.push('mixed');
+  const sc={};tags.forEach(t=>{sc[t.cat]=(sc[t.cat]||0)+t.w*(irony&&CATS[t.cat].g==='pos'?0.3:1)});
+  if(irony)sc.uncertain=(sc.uncertain||0)+1;
+  let label='neutral';if(tags.length){const tp=topOf(normalize(sc));label=tp.k}
+  if(flags.includes('mixed')&&!irony)label='uncertain';
+  return{lang,langConf:dl.conf,tags,flags,sc,label,words:words.length}}
+const NOTES={
+ 'amb-exc':['“Heyecan” hem olumlu beklentiyi hem de kaygıyı anlatabilir; cümlede kaygı ifadesi olmadığı için olumlu yorumlandı.','“Excited” can express eager anticipation or nervousness; no anxiety cue in the sentence, so read as positive.'],
+ 'exc-anx':['“Heyecan”, cümledeki fiziksel gerginlik ifadeleri nedeniyle kaygı yönünde yorumlandı.','“Excited” was read towards anxiety because of physical tension cues in the sentence.'],
+ 'hedge-kork':['“Korkarım” çoğu zaman nazik bir çekince kalıbıdır; düşük ağırlıkla değerlendirildi.','“I’m afraid” is often a polite hedge; given a low weight.'],
+ 'amb-bilm':['Bilgi eksikliği beyanı olabilir; tek başına kaygı göstergesi sayılmadı.','May simply state a lack of information; not treated as anxiety on its own.'],
+ 'hedge':['Çekince/yumuşatma ifadesi; belirsizlik sinyali olarak düşük ağırlıkla sayıldı.','Hedging expression; counted as a weak uncertainty signal.'],
+ 'irony':['İroni veya alay için kullanılabilen bir kelime; bağlam olumsuzsa belirsiz sayılır.','A word often used ironically; counted as ambiguous when the context is negative.'],
+ 'amp':['Kararlılık vurgusu; diğer kelimelerin etkisini güçlendirir.','Emphasis of certainty; strengthens nearby words.'],
+ 'neg-sfx':['Olumsuzluk eki anlamı değiştiriyor; ek dikkate alınarak sınıflandı.','A negation suffix changes the meaning; classified with the suffix in mind.'],
+ 'neg':['Olumsuzluk ifadesi anlamı tersine çevirdi.','A negation reversed the meaning.']};
+const noteTxt=k=>NOTES[k]?NOTES[k][S.lang==='en'?1:0]:'';
+function addTranscript(text,src,conf){const s=S.sess;text=(text||'').trim();if(!s||!s.running||!text)return;
+  if(!s.consent.text&&s.source!=='demo'){toast('qual',L('Dil analizi için rıza yok; metin analiz edilmedi.','No consent for language analysis; text not analysed.'));return}
+  const a=analyzeText(text);s.tx.push({t:s.t,text,src,a,q:curQ(s)});
+  a.tags.forEach(t=>{const k=t.word.toLocaleLowerCase(a.lang==='tr'?'tr':'en');const o=s.kw[k]||(s.kw[k]={word:t.word,cat:t.cat,kind:t.kind,n:0,ctx:[]});o.n++;o.cat=t.cat;if(o.ctx.length<3)o.ctx.push(text.slice(Math.max(0,t.s-40),t.e+40))});
+  if(a.flags.includes('irony'))pushAlert('conf','irony','Olası ironi/alay ifadesi: metin sinyali belirsiz olarak işaretlendi.','Possible irony/sarcasm: the text signal was marked ambiguous.',8);
+  renderTranscript()}
+function textAnalyze(s){const recent=s.tx.filter(x=>s.t-x.t<25);if(!recent.length)return{q:0,scores:{insufficient:1},last:null};
+  const sc={neutral:0.3};let wsum=0,words=0;recent.forEach(x=>{const w=Math.exp(-(s.t-x.t)/12);wsum+=w;words+=x.a.words*w;for(const k in x.a.sc)sc[k]=(sc[k]||0)+x.a.sc[k]*w});
+  const q=clamp(words/14,0,1)*clamp(wsum,0,1);const last=recent[recent.length-1];
+  return{q:q<0.08?0:q,scores:q<0.08?{insufficient:1}:sc,last,irony:recent.some(x=>x.a.flags.includes('irony')),mixed:recent.some(x=>x.a.flags.includes('mixed'))}}
+
+/* ================= fusion ================= */
+const W_CH={face:0.35,voice:0.35,text:0.30};
+function sensK(){return S.opts.sens==='high'?0.8:S.opts.sens==='low'?1.3:1}
+function fuse(s){
+  const ch={face:faceAnalyze(s),voice:voiceAnalyze(s)||{q:0,scores:{insufficient:1},obs:[]},text:textAnalyze(s)};
+  for(const k in ch){const c=ch[k];c.dist=c.q>0?normalize(Object.fromEntries(Object.entries(c.scores).filter(([x])=>x!=='insufficient'))):{insufficient:1};c.top=c.q>0?topOf(c.dist):{k:'insufficient',v:1,second:0};c.val=c.q>0?valence(c.dist):0;
+    c.conf=c.q>0?clamp(c.q*(0.4+0.6*(c.top.v-c.top.second)/(c.top.v||1))*0.85,0,0.85):0;if(c.q>0&&c.top.v<0.13){c.lab='uncertain'}else c.lab=c.top.k;s.qual[k].push(c.q)}
+  s.chan=ch;
+  let tw=0;const comb={};for(const k in ch){const c=ch[k];const w=W_CH[k]*c.q;if(w<=0)continue;tw+=w;for(const x in c.dist)comb[x]=(comb[x]||0)+c.dist[x]*w}
+  for(const x in comb)comb[x]/=tw||1;
+  const act=Object.entries(ch).filter(([,c])=>c.q>0.35&&Math.abs(c.val)>0.18);let conflict=null;
+  for(let i=0;i<act.length;i++)for(let j=i+1;j<act.length;j++)if(Math.sign(act[i][1].val)!==Math.sign(act[j][1].val)){const p=act[i][1].val>0?act[i]:act[j],n=act[i][1].val>0?act[j]:act[i];conflict={p:p[0],n:n[0]}}
+  const meanQ=(ch.face.q*W_CH.face+ch.voice.q*W_CH.voice+ch.text.q*W_CH.text);
+  let out;
+  if(tw<0.12)out={k:'insufficient',conf:0,dist:{insufficient:1},rel:meanQ};
+  else{const tp=topOf(comb);let conf=clamp(meanQ/0.75,0,1)*(0.35+0.65*(tp.v-tp.second)/(tp.v||1))*0.85;let k=tp.k;
+    if(conflict){k='uncertain';conf*=0.5}else if(tp.v<0.12){k='uncertain'}
+    out={k,conf,dist:comb,rel:meanQ,val:valence(comb)}}
+  out.conflict=conflict;s.fused=out;
+  // hysteresis on current label
+  const C=s.cur;let k=out.k;if(k==='neutral'&&s.t-C.since>25&&C.k==='neutral')k='nochange';
+  if(k!==C.k&&!(C.k==='nochange'&&k==='neutral')){if(C.cand!==k){C.cand=k;C.candSince=s.t}else if(s.t-C.candSince>=1.5){s.changes.push({t:s.t,from:C.k,to:k});C.k=k;C.since=s.t;C.cand=null}}else C.cand=null;
+  C.conf=out.conf;
+  // conflicts log & alerts
+  if(conflict){const key=conflict.p+'-'+conflict.n;const last=s.conflicts[s.conflicts.length-1];if(!last||last.key!==key||s.t-last.t>10){s.conflicts.push({t:s.t,key,p:conflict.p,n:conflict.n,q:curQ(s)});
+    pushAlert('conf','conf-'+key,`Sinyal uyuşmazlığı: ${chName(conflict.p,'tr')} olumlu, ${chName(conflict.n,'tr')} zorlayıcı sinyal veriyor.`,`Signal mismatch: ${chName(conflict.p,'en')} positive, ${chName(conflict.n,'en')} challenging.`,12)}}
+  const g=CATS[C.k].g;if(g==='neg'){if(s.negSince==null)s.negSince=s.t;if(s.t-s.negSince>8*sensK())pushAlert('warn','neg-'+C.k,`${CATS[C.k].tr} sinyalleri ${Math.round(s.t-s.negSince)} sn’dir sürüyor.`,`${CATS[C.k].en} signals have persisted for ${Math.round(s.t-s.negSince)} s.`,30)}else s.negSince=null;
+  if(meanQ<0.15&&s.t>6){if(s.lowQSince==null)s.lowQSince=s.t;if(s.t-s.lowQSince>5)pushAlert('qual','lowq','Analiz yapılamıyor: yeterli yüz, ses veya metin verisi yok. Kamera açısını, ışığı ve mikrofonu kontrol edin.','Analysis not possible: not enough face, voice or text data. Check camera angle, lighting and microphone.',30)}else s.lowQSince=null;
+}
+const chName=(k,lg)=>({face:{tr:'yüz',en:'face'},voice:{tr:'ses',en:'voice'},text:{tr:'metin',en:'text'}})[k][lg||S.lang];
+
+/* ================= suggestions ================= */
+const SUGG={
+ anxious:{tr:{h:'Kaygı veya gerginlik sinyalleri gözleniyor',b:['Daha sakin ve açıklayıcı bir ses tonu kullanın.','Adaya cevap vermesi için zaman tanıyın; sessizliği doldurmak zorunda değilsiniz.','Daha rahatlatıcı, açık uçlu bir soruyla devam edin.','Gereksiz baskı oluşturan takip sorularından kaçının.']},en:{h:'Signs of anxiety or tension observed',b:['Use a calmer, explanatory tone.','Give the candidate time to answer; you need not fill the silence.','Continue with a reassuring, open-ended question.','Avoid follow-ups that add unnecessary pressure.']}},
+ excited:{tr:{h:'Heyecan / motivasyon sinyalleri gözleniyor',b:['Enerjik ve destekleyici bir iletişim kurun.','Adayın düşüncelerini rahatça açıklamasına fırsat verin.','Konuşmasını gereksiz yere kesmeyin; notlarınızı sonra sorun.']},en:{h:'Signs of excitement / motivation observed',b:['Keep the exchange energetic and supportive.','Let the candidate explain their thinking fully.','Avoid interrupting; save your follow-ups for later.']}},
+ angry:{tr:{h:'Öfke veya kızgınlık sinyalleri gözleniyor',b:['Sakin ve profesyonel kalın.','Savunmacı bir tutum sergilemeyin.','Soruları tarafsız şekilde yöneltin.','Gerekirse kısa bir ara önerin.']},en:{h:'Signs of anger or irritation observed',b:['Stay calm and professional.','Avoid a defensive stance.','Phrase questions neutrally.','Offer a short break if needed.']}},
+ tired:{tr:{h:'Yorgunluk belirtileri gözleniyor',b:['Anlaşılır ve kısa sorular sorun.','Görüşmeye kısa bir mola eklemeyi değerlendirin.','Adaya rahat olup olmadığını sorun.']},en:{h:'Signs of fatigue observed',b:['Ask short, clear questions.','Consider adding a short break.','Ask the candidate whether they are comfortable.']}},
+ sad:{tr:{h:'Üzüntü veya hayal kırıklığı sinyalleri gözleniyor',b:['Konuyu yargılamadan dinleyin.','Adaya isterse konuyu değiştirme imkânı tanıyın.','Bir sonraki soruya yumuşak bir geçiş yapın.']},en:{h:'Signs of sadness or disappointment observed',b:['Listen without judgement.','Let the candidate move on from the topic if they wish.','Transition gently to the next question.']}},
+ conflict:{tr:{h:'Kanallar farklı sinyaller veriyor',b:['Bir duygu varsaymayın; sinyaller birbirini doğrulamıyor.','Açık uçlu bir takip sorusuyla adayın kendi ifadesini dinleyin.','Örnek: “Bu deneyim sizin için nasıldı?”']},en:{h:'Channels disagree',b:['Do not assume an emotion; the signals do not confirm each other.','Ask an open follow-up and listen to the candidate’s own account.','Example: “How was that experience for you?”']}},
+ calm:{tr:{h:'Olumlu ve dengeli sinyaller',b:['Mevcut iletişim tarzını sürdürün.','Derinleşmek için adayın verdiği örnekleri takip edin.']},en:{h:'Positive, balanced signals',b:['Keep your current communication style.','Follow up on the examples the candidate gives to go deeper.']}},
+ neutral:{tr:{h:'Belirgin bir duygu sinyali yok',b:['Görüşmenin olağan akışını sürdürün.','Sinyal yokluğu bir sorun anlamına gelmez; birçok kişi görüşmede nötr ifade taşır.']},en:{h:'No marked emotional signal',b:['Continue the interview as usual.','An absence of signals is not a problem; many people stay neutral in interviews.']}},
+ data:{tr:{h:'Öneri için yeterli veri yok',b:['Kameranın yüzü önden ve iyi ışıkta gördüğünü kontrol edin.','Mikrofonun açık olduğundan emin olun.','Otomatik transkript yoksa kısa notlar girebilirsiniz.']},en:{h:'Not enough data for guidance',b:['Check the camera sees the face front-on in good light.','Make sure the microphone is on.','If there is no automatic transcript, you can type short notes.']}}};
+const SKEY={anxiety:'anxious',worry:'anxious',stress:'anxious',tension:'anxious',excitement:'excited',motivated:'excited',joy:'excited',anger:'angry',irritation:'angry',fatigue:'tired',sadness:'sad',disappointment:'sad',happiness:'calm',satisfaction:'calm',relaxed:'calm',confident:'calm',neutral:'neutral',nochange:'neutral',uncertain:'conflict',insufficient:'data'};
+function updateSuggestion(s){const recent=s.timeline.slice(-10);if(!recent.length)return;const cnt={};recent.forEach(r=>{const k=r.conflict?'conflict':SKEY[r.k]||'neutral';cnt[k]=(cnt[k]||0)+1});
+  let best=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0][0];if(best==='conflict'&&cnt.conflict<4)best=Object.entries(cnt).filter(x=>x[0]!=='conflict').sort((a,b)=>b[1]-a[1])[0]?.[0]||'neutral';
+  if(best!==s.suggKey&&s.t-s.lastSugg>6){s.suggKey=best;s.lastSugg=s.t;const basis=basisOf(s);s.sugg.push({t:s.t,key:best,basis,q:curQ(s)});renderSuggestion()}}
+function basisOf(s){const c=s.chan;if(!c)return[];return['face','voice','text'].map(k=>({ch:k,lab:c[k].q>0?c[k].lab:'insufficient',q:c[k].q}))}
+function renderSuggestion(){const box=$('#sugg');box.replaceChildren();const s=S.sess;const last=s&&s.sugg[s.sugg.length-1];
+  if(!last){box.appendChild(el('div','muted small',L('Analiz başladığında, gözlenen sinyallere göre görüşmeciye iletişim önerileri burada belirir.','Once analysis starts, communication guidance for the interviewer appears here, based on observed signals.')));box.appendChild(discEl());return}
+  const d=SUGG[last.key][S.lang];box.appendChild(el('div','eyebrow',fmt(last.t)+' · '+L('anlık öneri','live suggestion')));box.appendChild(el('h4','',d.h));
+  const ul=el('ul');d.b.forEach(x=>ul.appendChild(el('li','',x)));box.appendChild(ul);
+  const why=el('div','why');why.appendChild(el('strong','',L('Neden bu öneri? ','Why this suggestion? ')));
+  why.appendChild(document.createTextNode(last.basis.map(b=>chName(b.ch)+': '+cn(b.lab)+(b.q>0?` (${L('veri','data')} ${Math.round(b.q*100)}%)`:'')).join(' · ')));box.appendChild(why);
+  const prev=s.sugg.slice(-4,-1).reverse();if(prev.length){const p=el('div','small muted');p.textContent=L('Önceki: ','Earlier: ')+prev.map(x=>fmt(x.t)+' '+SUGG[x.key][S.lang].h).join(' · ');box.appendChild(p)}
+  box.appendChild(discEl())}
+const discEl=()=>el('div','disc',L('Bu öneriler adayın gerçek duygusunun bilindiği anlamına gelmez; yalnızca iletişimi desteklemek içindir. Duygusal sinyaller dürüstlük, yetkinlik veya işe uygunluk değerlendirmesinde kullanılmamalıdır.','These suggestions do not mean the candidate’s true emotion is known; they only support communication. Emotional signals must not be used to judge honesty, competence or suitability.'));
+
+/* ================= main loop ================= */
+let lastTick=performance.now();
+function loop(){const now=performance.now(),dt=Math.min(0.25,(now-lastTick)/1000);lastTick=now;const s=S.sess;
+  if(s&&s.running&&!s.paused){s.t+=dt;
+    if(s.source==='demo')demoTick(s,dt);else audioTick(s);
+    if(s.vframes.length&&s.vframes[s.vframes.length-1].speech)s.speechMs+=dt*1000;
+    if(s.t-s.lastFuse>=0.5){s.lastFuse=s.t;fuse(s)}
+    if(Math.floor(s.t)>s.lastTL){s.lastTL=Math.floor(s.t);recordTL(s);updateSuggestion(s)}}
+  if(s&&s.running&&!s.paused&&s.source!=='demo')faceTick();}
+setInterval(loop,50);
+function recordTL(s){const f=s.fused;if(!f)return;const c=s.chan;
+  s.timeline.push({t:Math.round(s.t),k:s.cur.k,conf:+f.conf.toFixed(2),val:+(f.val||0).toFixed(2),conflict:!!f.conflict,q:curQ(s),
+    fk:c.face.q>0?c.face.lab:'insufficient',vk:c.voice.q>0?c.voice.lab:'insufficient',tk:c.text.q>0?c.text.lab:'insufficient',rel:+f.rel.toFixed(2),fq:+c.face.q.toFixed(2),vq:+c.voice.q.toFixed(2),tq:+c.text.q.toFixed(2)});
+  if(S.route==='live')drawTimeline()}
+
+/* ================= rendering ================= */
+let lastRender=0;
+function renderLive(force){const s=S.sess;$('#st-time').textContent=fmt(s?s.t:0);
+  const cur=s?s.cur.k:'insufficient',cat=CATS[cur];const sw=$('#now-sw');sw.style.background=`color-mix(in srgb, ${catColor(cur)} 22%, var(--surface))`;sw.style.borderColor=catColor(cur);
+  sw.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="${catColor(cur)}" stroke-width="2" stroke-linecap="round">${cat.g==='pos'?'<circle cx="12" cy="12" r="9"/><path d="M8 14c1.2 1.6 2.5 2.3 4 2.3s2.8-.7 4-2.3M9 9.5v.5M15 9.5v.5"/>':cat.g==='neg'?'<circle cx="12" cy="12" r="9"/><path d="M8 16.5c1.2-1.4 2.5-2 4-2s2.8.6 4 2M9 9.5v.5M15 9.5v.5"/>':cat.g==='unc'?'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1.1-1.5 2.2M12 16.8v.2"/>':'<circle cx="12" cy="12" r="9"/><path d="M8 15h8M9 9.5v.5M15 9.5v.5"/>'}</svg>`;
+  $('#now-label').textContent=s&&s.running||s&&s.ended?cn(cur):'—';$('#now-group').textContent=s?gn(cat.g)+(s.fused&&s.fused.conflict?' · '+L('kanallar uyuşmuyor','channels disagree'):''):L('Analiz başlatılmadı','Analysis not started');
+  const conf=s&&s.fused?s.cur.conf:0;$('#now-conf').textContent=s&&s.fused?(cur==='insufficient'?'—':'%'+Math.round(conf*100)+' · '+(conf>.55?L('orta-yüksek','moderate-high'):conf>.3?L('orta','moderate'):L('düşük','low'))):'—';
+  const m=$('#now-meter');m.style.width=(conf*100)+'%';m.style.background=catColor(cur);
+  $('#now-dur').textContent=s&&s.fused?fmt(s.t-s.cur.since):'—';$('#now-last').textContent=s&&s.changes.length?fmt(s.changes[s.changes.length-1].t):'—';$('#now-n').textContent=s?s.changes.length:0;
+  const bars=$('#now-bars');bars.replaceChildren();if(s&&s.fused&&s.fused.dist){Object.entries(s.fused.dist).filter(([k])=>k!=='insufficient').sort((a,b)=>b[1]-a[1]).slice(0,4).forEach(([k,v])=>{const r=el('div','bar-row');r.appendChild(el('span','t',cn(k)));const tr=el('span','track');const i=el('i');i.style.width=Math.round(v*100)+'%';i.style.background=catColor(k);tr.appendChild(i);r.appendChild(tr);r.appendChild(el('span','n',Math.round(v*100)+'%'));bars.appendChild(r)});
+    bars.appendChild(el('div','small muted',L('Paylar sinyallerin göreli ağırlığıdır, olasılık kesinliği değildir.','Shares are relative signal weights, not certainties.')))}
+  else bars.appendChild(el('div','small muted',L('Henüz sinyal yok.','No signals yet.')));
+  drawSpark();
+  // camera badges & moves
+  updateCamBadge();const mv=$('#face-moves');mv.replaceChildren();const fc=s&&s.chan&&s.chan.face;
+  if(fc&&fc.moves&&fc.moves.length)fc.moves.forEach(x=>mv.appendChild(el('span','chip '+x[1],mvName(x))));
+  else mv.appendChild(el('span','small muted',fc&&fc.sum?(S.lang==='en'?fc.sum.en:fc.sum.tr):L('Hareket tespit edildiğinde burada etiket olarak görünür. Nötr referansa göre değişim ölçülür.','Movements appear here as tags. Change is measured against a neutral reference.')));
+  // voice metrics
+  const vc=s&&s.chan&&s.chan.voice,F=vc&&vc.F,B=s&&s.vbase;
+  const setM=(id,v,sub,g)=>{$('#m-'+id).textContent=v;const se=$('#m-'+id+'-s');if(se)se.textContent=sub||'';if(g!=null){const gi=$('#g-'+id);if(gi)gi.style.width=clamp(g,0,1)*100+'%'}};
+  if(F&&!F.off){setM('pitch',F.pitch?Math.round(F.pitch)+' Hz':'—',B?L('baz ','base ')+Math.round(B.p)+' Hz':L('baz oluşturuluyor','building base'),F.pitch?(F.pitch-70)/280:0);
+    setM('rate',F.rate?F.rate.toFixed(1)+L(' hece/sn',' syl/s'):'—',B?L('baz ','base ')+B.r.toFixed(1):'',F.rate/8);
+    setM('pause',F.pauses.length+' · '+(F.trailing>0.35?F.trailing.toFixed(1)+L(' sn',' s'):'0'),L('son 8 sn / şu anki sessizlik','last 8 s / current silence'));
+    setM('vol',F.vol>-99?Math.round(F.vol)+' dBFS':'—',B?L('baza göre ','vs base ')+(F.vol-B.v>=0?'+':'')+Math.round(F.vol-B.v)+' dB':'',(F.vol+70)/60);
+    setM('jit',F.jit?F.jit.toFixed(2)+' st':'—',F.jit>0.38?L('yüksek','elevated'):L('olağan','typical'));
+    setM('var',F.pvar?F.pvar.toFixed(1)+' st':'—',F.pvar<1.5?L('monoton','monotone'):F.pvar>3?L('çok değişken','highly varied'):L('değişken','varied'));
+    setM('end',F.end==='rise'?L('Yükselen','Rising'):F.end==='fall'?L('Düşen','Falling'):F.end==='flat'?L('Düz','Flat'):'—',L('son cümle','last phrase'));
+    setM('sud',String(F.sudden),L('son 8 sn','last 8 s'));}
+  else['pitch','rate','pause','vol','jit','var','end','sud'].forEach(id=>setM(id,'—',F&&F.off?L('mikrofon kapalı','mic off'):'',0));
+  const ob=$('#voice-obs');ob.replaceChildren();(vc&&vc.obs&&vc.obs.length?vc.obs:[{tr:'Gözlem yok. Ses ölçümleri kişinin kendi baz çizgisine göre yorumlanır.',en:'No observations. Voice measures are read against the speaker’s own baseline.'}]).slice(0,4).forEach(o=>ob.appendChild(el('li','',S.lang==='en'?o.en:o.tr)));
+  // channel cards
+  const sumFace=c=>{if(!c||c.q<=0)return c&&c.sum?(S.lang==='en'?c.sum.en:c.sum.tr):'—';return(c.moves.length?c.moves.slice(0,3).map(mvName).join(', '):L('Belirgin hareket yok','No marked movement'))+'.'};
+  const sumVoice=c=>{if(!c||c.q<=0)return c&&c.obs&&c.obs[0]?(S.lang==='en'?c.obs[0].en:c.obs[0].tr):'—';return c.obs.slice(0,2).map(o=>S.lang==='en'?o.en:o.tr).join(' ')||L('Dengeli konuşma; belirgin sapma yok.','Steady speech; no marked deviation.')};
+  const sumText=c=>{if(!c||c.q<=0)return L('Son 25 sn içinde analiz edilecek metin yok.','No text in the last 25 s.');const l=c.last;const tg=l.a.tags.slice(0,3).map(t=>'“'+t.word+'”').join(', ');return(tg?L('Öne çıkan: ','Notable: ')+tg+'. ':L('Duygu kelimesi yok. ','No emotion words. '))+(c.irony?L('Olası ironi.','Possible irony.'):c.mixed?L('Karışık ifadeler.','Mixed wording.'):'')};
+  const setCC=(id,c,sum)=>{const e=$('#'+id);const k=c?(c.q>0?c.lab:'insufficient'):'insufficient';e.style.borderTopColor=catColor(k);e.querySelector('.lab').textContent=s&&s.chan?cn(k):'—';e.querySelector('.sum').textContent=sum;
+    const q=c?(c.q||0):0;e.querySelector('.q i').style.width=q*100+'%';e.querySelector('.q .mono').textContent=Math.round(q*100)+'%'};
+  const ch=s&&s.chan;setCC('cc-face',ch&&ch.face,s?sumFace(ch&&ch.face):'—');setCC('cc-voice',ch&&ch.voice,s?sumVoice(ch&&ch.voice):'—');setCC('cc-text',ch&&ch.text,s?sumText(ch&&ch.text):'—');
+  const fu=s&&s.fused;const fe=$('#cc-fused');fe.style.borderTopColor=catColor(fu?s.cur.k:'insufficient');fe.querySelector('.lab').textContent=fu?cn(s.cur.k):'—';
+  fe.querySelector('.sum').textContent=fu?fusedSummary(s):L('Analiz başlatıldığında üç kanal birleştirilir.','The three channels are combined once analysis starts.');
+  fe.querySelector('.q i').style.width=(fu?fu.rel:0)*100+'%';fe.querySelector('.q .mono').textContent=fu?Math.round(fu.rel*100)+'%':'0%';
+  const cf=$('#conflict');if(fu&&fu.conflict){cf.hidden=false;$('#conflict-t').textContent=L(`${cap(chName(fu.conflict.p,'tr'))} kanalı olumlu, ${chName(fu.conflict.n,'tr')} kanalı zorlayıcı sinyaller gösteriyor. Sistem bunu kesin bir duygu olarak yorumlamıyor; sinyallerin uyuşmadığını gösteriyor.`,`The ${chName(fu.conflict.p,'en')} channel shows positive and the ${chName(fu.conflict.n,'en')} channel challenging signals. The system does not read this as a definite emotion; it flags that the signals disagree.`)}else cf.hidden=true;}
+const cap=x=>x.charAt(0).toLocaleUpperCase('tr')+x.slice(1);
+function fusedSummary(s){const f=s.fused,c=s.chan;if(s.cur.k==='insufficient')return L('Kanalların veri kalitesi değerlendirme için yetersiz.','Channel data quality is too low for an assessment.');
+  const parts=['face','voice','text'].filter(k=>c[k].q>0).map(k=>chName(k)+': '+cn(c[k].lab).toLocaleLowerCase(S.lang==='tr'?'tr':'en'));
+  const grp=CATS[s.cur.k].g;let head=f.conflict?L('Sinyaller uyuşmuyor; kesin yorum yapılmadı.','Signals disagree; no definite reading.'):grp==='pos'?L('Olumlu duygu sinyalleri gözleniyor.','Positive emotional signals observed.'):grp==='neg'?L('Zorlayıcı duygu sinyalleri gözleniyor.','Challenging emotional signals observed.'):grp==='unc'?L('Sinyaller belirsiz.','Signals are ambiguous.'):L('Belirgin duygu sinyali yok.','No marked emotional signal.');
+  return head+' '+parts.join(' · ')}
+function updateCamBadge(){const s=S.sess,cb=$('#cam-state'),fb=$('#face-state');const cd=cb.querySelector('.dot'),ct=cb.querySelector('span:last-child'),fd=fb.querySelector('.dot'),ft=fb.querySelector('span:last-child');cd.className='dot';fd.className='dot';
+  const empty=$('#stage-empty');
+  if(S.source==='demo'){cd.classList.add('sim');ct.textContent=L('Simüle görüntü','Simulated view');empty.hidden=!!(s&&s.running||s&&s.ended);empty.textContent=L('Simülasyonu başlatmak için “Analizi başlat”a basın. Yüz şeması ve sinyaller yapay olarak üretilir.','Press “Start analysis” to run the simulation. The face schematic and signals are synthetic.')}
+  else{const tr=S.media.stream&&S.media.stream.getVideoTracks()[0];const fileOn=S.source==='file'&&$('#vid').src&&s&&s.running;
+    if(!S.camOn){cd.classList.add('off');ct.textContent=L('Kamera kapalı','Camera off')}else if(tr&&tr.readyState==='live'){cd.classList.add('live');ct.textContent=L('Kamera bağlı','Camera connected')}else if(fileOn){cd.classList.add('live');ct.textContent=L('Video oynatılıyor','Video playing')}else{ct.textContent=L('Kamera bağlı değil','Camera not connected')}
+    empty.hidden=!!(tr||fileOn);if(!empty.hidden)empty.textContent=S.source==='file'?L('“Analizi başlat”a basın ve bir görüşme videosu seçin. Görüntü ve ses yalnızca bu tarayıcıda işlenir.','Press “Start analysis” and choose an interview video. Video and audio are processed only in this browser.'):L('“Analizi başlat” kamera ve mikrofon izni ister. Önce Rıza ve Gizlilik sayfasında adayın onayını kaydedin.','“Start analysis” asks for camera and microphone access. First record the candidate’s consent on the Consent & Privacy page.')}
+  const seen=s&&s.running&&s.face.res&&s.t-s.face.lastSeen<1.5;
+  if(S.source!=='demo'&&S.face.err){fd.classList.add('off');ft.textContent=L('Yüz modeli yok','No face model')}
+  else if(S.source!=='demo'&&!S.face.ready){ft.textContent=S.face.loading?L('Model yükleniyor…','Loading model…'):L('Yüz analizi bekliyor','Face analysis idle')}
+  else if(seen){fd.classList.add(S.source==='demo'?'sim':'live');ft.textContent=s.face.base?L('Yüz tespit edildi','Face detected'):L('Kalibrasyon…','Calibrating…')}
+  else{if(s&&s.running)fd.classList.add('off');ft.textContent=s&&s.running?L('Yüz tespit edilemiyor','Face not detected'):L('Yüz alanı','Face area')}}
+function renderTranscript(){const box=$('#tx');const s=S.sess;const atBottom=box.scrollTop+box.clientHeight>=box.scrollHeight-30;box.replaceChildren();
+  if(!s||!s.tx.length&&!S.asr.partial){box.appendChild(el('div','muted small',L('Konuşma metne dönüştükçe burada görünür. Önemli kelimeler renklendirilir: yeşil olumlu, kırmızı zorlayıcı, sarı belirsizlik. Bir kelimenin üzerine gelerek bağlam açıklamasını görün.','The transcript appears here as speech is converted to text. Key words are coloured: green positive, red challenging, yellow uncertainty. Hover a word for the context note.')))}
+  else{s.tx.slice(-40).forEach(x=>{const line=el('div','line');const meta=el('div','meta');meta.appendChild(el('span','mono',fmt(x.t)));meta.appendChild(el('span','chip',(x.a.lang||'?').toUpperCase()+(x.a.langConf<0.2?' ?':'')));
+      const g=CATS[x.a.label].g;meta.appendChild(el('span','chip '+g,L('Cümle sinyali: ','Sentence signal: ')+cn(x.a.label)));
+      if(x.a.flags.includes('irony'))meta.appendChild(el('span','chip unc',L('Olası ironi — belirsiz','Possible irony — ambiguous')));
+      if(x.a.flags.includes('mixed'))meta.appendChild(el('span','chip unc',L('Çelişkili ifade','Mixed wording')));
+      line.appendChild(meta);const p=el('div');let i=0;x.a.tags.forEach(t=>{if(t.s>i)p.appendChild(document.createTextNode(x.text.slice(i,t.s)));const k=el('span','kw '+(CATS[t.cat].g),x.text.slice(t.s,t.e));k.title=cn(t.cat)+(t.neg?' · '+noteTxt('neg'):'')+(t.ctxNote?' · '+noteTxt(t.ctxNote):t.note?' · '+noteTxt(t.note):'');p.appendChild(k);i=t.e});
+      if(i<x.text.length)p.appendChild(document.createTextNode(x.text.slice(i)));line.appendChild(p);box.appendChild(line)});
+    if(S.asr.partial){box.appendChild(el('div','partial',S.asr.partial+' …'))}}
+  if(atBottom)box.scrollTop=box.scrollHeight;
+  const kl=$('#kwlist');kl.replaceChildren();const kws=s?Object.values(s.kw).sort((a,b)=>b.n-a.n).slice(0,12):[];
+  if(!kws.length)kl.appendChild(el('div','small muted',L('Kelime analizi tek başına duygu kararı vermez; yüz ve ses kanallarıyla birlikte değerlendirilir.','Word analysis never decides an emotion alone; it is weighed with the face and voice channels.')));
+  kws.forEach(k=>{const r=el('div','kwitem');r.appendChild(el('span','chip '+CATS[k.cat].g,k.word+' ×'+k.n));r.appendChild(el('span','ctx',cn(k.cat)+' — “…'+k.ctx[k.ctx.length-1].trim()+'…”'));kl.appendChild(r)})}
+
+/* ================= canvases ================= */
+function fitCanvas(c){const r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;const w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(c.width!==w||c.height!==h){c.width=w;c.height=h}return{w,h,d}}
+function sizeCanvases(){['#wave','#spark','#tl'].forEach(x=>fitCanvas($(x)))}
+function drawSpark(){const c=$('#spark'),{w,h,d}=fitCanvas(c),g=c.getContext('2d');g.clearRect(0,0,w,h);const s=S.sess;
+  g.strokeStyle=col('line');g.lineWidth=1;g.beginPath();g.moveTo(0,h/2);g.lineTo(w,h/2);g.stroke();
+  g.fillStyle=col('ink-3');g.font=`${10*d}px IBM Plex Mono, monospace`;g.fillText('+',2*d,11*d);g.fillText('−',2*d,h-3*d);
+  if(!s||!s.timeline.length)return;const pts=s.timeline.slice(-60),n=60,dx=(w-14*d)/(n-1),x0=14*d;
+  const start=n-pts.length;
+  for(let i=0;i<pts.length;i++){const p=pts[i],x=x0+(start+i)*dx,y=h/2-clamp(p.val,-1,1)*(h/2-6*d);g.fillStyle=catColor(p.k);g.globalAlpha=0.25;g.fillRect(x-dx/2,Math.min(y,h/2),dx,Math.abs(y-h/2));g.globalAlpha=1}
+  g.lineWidth=2*d;g.strokeStyle=col('ink-2');g.beginPath();pts.forEach((p,i)=>{const x=x0+(start+i)*dx,y=h/2-clamp(p.val,-1,1)*(h/2-6*d);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();
+  const lp=pts[pts.length-1];const lx=x0+(n-1)*dx,ly=h/2-clamp(lp.val,-1,1)*(h/2-6*d);g.fillStyle=catColor(lp.k);g.beginPath();g.arc(lx-2*d,ly,4*d,0,7);g.fill()}
+function drawWave(){const c=$('#wave');if(S.route!=='live'){requestAnimationFrame(drawWave);return}const {w,h,d}=fitCanvas(c),g=c.getContext('2d');g.clearRect(0,0,w,h);const s=S.sess;
+  const mid=h*0.5;g.strokeStyle=col('line');g.lineWidth=1;g.beginPath();g.moveTo(0,mid);g.lineTo(w,mid);g.stroke();
+  if(s&&s.vframes.length){const fr=s.vframes.slice(-120),bw=w/120;
+    fr.forEach((f,i)=>{const a=clamp((f.db+62)/52,0,1);const hh=a*(h*0.42);g.fillStyle=f.speech?col('accent'):col('line-2');g.globalAlpha=f.speech?0.85:0.6;g.fillRect(i*bw+bw*0.15,mid-hh,bw*0.7,hh*2||1)});g.globalAlpha=1;
+    g.strokeStyle=col('unc-2');g.lineWidth=1.6*d;g.beginPath();let on=false;fr.forEach((f,i)=>{if(f.pitch){const y=h-6*d-clamp((f.pitch-70)/300,0,1)*(h-12*d);if(!on){g.moveTo(i*bw+bw/2,y);on=true}else g.lineTo(i*bw+bw/2,y)}else on=false});g.stroke();
+    g.fillStyle=col('ink-3');g.font=`${10*d}px IBM Plex Mono, monospace`;g.fillText(L('şiddet','loudness'),6*d,13*d);g.fillStyle=col('unc-2');g.fillText(L('perde','pitch'),6*d+g.measureText(L('şiddet ','loudness ')).width,13*d);g.fillStyle=col('ink-3');g.textAlign='right';g.fillText('−6 s',w-6*d,h-5*d);g.textAlign='left'}
+  else{g.fillStyle=col('ink-3');g.font=`${12*d}px IBM Plex Sans, sans-serif`;g.fillText(L('Ses sinyali bekleniyor','Waiting for audio signal'),10*d,mid-6*d)}
+  if(s&&s.source==='demo')drawDemoFace(s);else drawOverlay(s);
+  requestAnimationFrame(drawWave)}
+function drawOverlay(s){const c=$('#ov'),{w,h,d}=fitCanvas(c),g=c.getContext('2d');g.clearRect(0,0,w,h);if(!s||!s.running||!s.face.res||s.t-s.face.lastSeen>1.2)return;
+  const v=$('#vid');const vw=v.videoWidth||4,vh=v.videoHeight||3;const sc=Math.max(w/vw,h/vh),ox=(w-vw*sc)/2,oy=(h-vh*sc)/2;const X=x=>ox+x*vw*sc,Y=y=>oy+y*vh*sc;
+  const r=s.face.res,b=r.box;const k=s.chan&&s.chan.face&&s.chan.face.q>0?s.chan.face.lab:'neutral';g.strokeStyle=catColor(k);g.lineWidth=2*d;
+  const bx=X(b.x),by=Y(b.y),bw2=b.w*vw*sc,bh=b.h*vh*sc,L2=Math.min(bw2,bh)*0.18;g.beginPath();[[bx,by,1,1],[bx+bw2,by,-1,1],[bx,by+bh,1,-1],[bx+bw2,by+bh,-1,-1]].forEach(([x,y,sx,sy])=>{g.moveTo(x+sx*L2,y);g.lineTo(x,y);g.lineTo(x,y+sy*L2)});g.stroke();
+  g.fillStyle='rgba(255,255,255,.75)';r.pts.forEach(p=>{g.beginPath();g.arc(X(p.x),Y(p.y),1.4*d,0,7);g.fill()});
+  const mv=s.chan&&s.chan.face?s.chan.face.moves.map(m=>m[0]):[];const hl=(ids,color)=>{g.strokeStyle=color;g.lineWidth=2.4*d;g.beginPath();ids.forEach((i,j)=>{const p=r.pts[i];j?g.lineTo(X(p.x),Y(p.y)):g.moveTo(X(p.x),Y(p.y))});g.stroke()};
+  if(mv.includes('brow-up')||mv.includes('brow-down')||mv.includes('furrow')){hl([17,18,19,20,21],col('neu-3'));hl([22,23,24,25,26],col('neu-3'))}
+  if(mv.includes('smile')||mv.includes('corners-up'))hl([48,49,50,51,52,53,54],col('pos-2'));if(mv.includes('corners-down')||mv.includes('lip-press'))hl([48,59,58,57,56,55,54],col('neg-3'));
+  if(mv.includes('eyes-wide')||mv.includes('eyes-narrow')||mv.includes('eyes-squint-smile')){hl([36,37,38,39,40,41,36],col('unc-1'));hl([42,43,44,45,46,47,42],col('unc-1'))}}
+
+/* ================= timeline ================= */
+function renderLegend(){const lg=$('#legend');lg.replaceChildren();[['pos-1',L('Olumlu','Positive')],['neg-1',L('Zorlayıcı','Challenging')],['neu-3',L('Nötr','Neutral')],['unc-1',L('Belirsiz','Uncertain')],['unc-2',L('Yetersiz veri','Insufficient data')]].forEach(([c,t])=>{const s=el('span');const i=el('i');i.style.background=col(c);s.appendChild(i);s.appendChild(document.createTextNode(t));lg.appendChild(s)});
+  const x=el('span','muted',L('Dikey çizgiler: soru başlangıcı · ✕ işareti: kanal uyuşmazlığı','Vertical lines: question start · ✕ mark: channel mismatch'));lg.appendChild(x)}
+function drawTimeline(cv,sess){const c=cv||$('#tl');const s=sess||S.sess;const {w,h,d}=fitCanvas(c),g=c.getContext('2d');g.clearRect(0,0,w,h);
+  const padL=78*d,padR=10*d,padT=10*d,rowH=18*d,gap=6*d;const rows=[['fk',L('Yüz','Face')],['vk',L('Ses','Voice')],['tk',L('Metin','Text')],['k',L('Birleşik','Fused')]];
+  const tl=s?s.timeline:[];const T=Math.max(60,tl.length?tl[tl.length-1].t+1:0);const X=t=>padL+(t/T)*(w-padL-padR);
+  g.font=`${11*d}px IBM Plex Sans, sans-serif`;g.textBaseline='middle';
+  rows.forEach(([key,lab],ri)=>{const y=padT+ri*(rowH+gap);g.fillStyle=col('ink-2');g.fillText(lab,6*d,y+rowH/2);g.fillStyle=col('surface-2');g.fillRect(padL,y,w-padL-padR,rowH);
+    tl.forEach(p=>{const k=p[key];g.fillStyle=catColor(k);g.globalAlpha=key==='k'?1:0.85;const x=X(p.t);g.fillRect(x,y,Math.max(1,X(p.t+1)-x+0.5),rowH)});g.globalAlpha=1});
+  const vy=padT+4*(rowH+gap)+4*d,vh=h-vy-22*d;g.fillStyle=col('ink-2');g.fillText(L('Değerlik','Valence'),6*d,vy+vh/2);
+  g.strokeStyle=col('line');g.lineWidth=1;g.beginPath();g.moveTo(padL,vy+vh/2);g.lineTo(w-padR,vy+vh/2);g.stroke();g.fillStyle=col('ink-3');g.font=`${9*d}px IBM Plex Mono, monospace`;g.fillText('+1',padL-20*d,vy+4*d);g.fillText('−1',padL-20*d,vy+vh-4*d);
+  if(tl.length){g.strokeStyle=col('ink-2');g.lineWidth=1.6*d;g.beginPath();tl.forEach((p,i)=>{const x=X(p.t+0.5),y=vy+vh/2-clamp(p.val,-1,1)*(vh/2-2*d);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();
+    g.strokeStyle=col('unc-2');g.lineWidth=1.6*d;tl.forEach(p=>{if(p.conflict){const x=X(p.t+0.5),y=padT+3*(rowH+gap)+rowH/2;g.beginPath();g.moveTo(x-3*d,y-3*d);g.lineTo(x+3*d,y+3*d);g.moveTo(x+3*d,y-3*d);g.lineTo(x-3*d,y+3*d);g.stroke()}})}
+  if(s)s.questions.forEach((q,i)=>{const x=X(q.t);g.strokeStyle=col('accent');g.lineWidth=1.2*d;g.setLineDash([4*d,3*d]);g.beginPath();g.moveTo(x,padT-4*d);g.lineTo(x,vy+vh);g.stroke();g.setLineDash([]);g.fillStyle=col('accent');g.font=`600 ${10*d}px IBM Plex Mono, monospace`;g.fillText('S'+(i+1),x+3*d,vy+vh+10*d)});
+  g.fillStyle=col('ink-3');g.font=`${10*d}px IBM Plex Mono, monospace`;const step=T>600?120:T>240?60:T>90?30:10;for(let t=0;t<=T;t+=step){const x=X(t);g.fillText(fmt(t),x-12*d,h-6*d)}
+  if(!tl.length){g.fillStyle=col('ink-3');g.font=`${12*d}px IBM Plex Sans, sans-serif`;g.fillText(L('Analiz başladığında her saniye bir kayıt eklenir.','A record is added every second once analysis starts.'),padL+10*d,padT+rowH*2)}}
+
+/* ================= session controls ================= */
+async function startSession(){
+  const src=S.source;
+  if(src!=='demo'&&!S.consent.given){toast('qual',L('Önce adayın açık rızasını kaydedin. Rıza ve Gizlilik sayfasına yönlendiriliyorsunuz.','Record the candidate’s explicit consent first. Taking you to Consent & Privacy.'));location.hash='#consent';return}
+  if(src==='file'){$('#file-in').value='';$('#file-in').click();return}
+  const s=newSession(src);if(src==='demo')s.consent={given:true,inform:true,face:true,voice:true,text:true,store:false,demo:true};S.sess=s;resetDemo();
+  if(src==='live'){try{await startLive();startASR()}catch(e){console.warn(e);const msg=e&&e.name==='NotAllowedError'?L('Kamera/mikrofon izni verilmedi veya bu görünüm cihaz erişimine izin vermiyor.','Camera/microphone permission was denied or this view does not allow device access.'):L('Kamera/mikrofon açılamadı.','Could not open camera/microphone.');
+      showEnv(msg+' '+L('Yüz ve ses kanalları “yeterli veri yok” olarak işaretlenecek. Uygulamayı yerel olarak (index.html) açabilir, bir video dosyası yükleyebilir veya transkripti elle/dikteyle girebilirsiniz.','Face and voice channels will show “insufficient data”. You can open the app locally (index.html), upload a video file, or enter the transcript by typing or dictation.'));
+      pushAlert('qual','nomedia',L('Analiz yapılamayan kanal: kamera ve mikrofon erişimi yok.','Channel unavailable: no camera and microphone access.'),'Channel unavailable: no camera and microphone access.',999);showDictIfAny()}
+    if(S.consent.face)loadFace()}
+  beginRun(s)}
+function beginRun(s){s.running=true;s.paused=false;const qtxt=$('#q-in').value.trim();if(qtxt){s.questions.push({t:0,text:qtxt});$('#q-in').value=''}
+  renderStatus();renderEngines();renderFeed();renderQList();renderSuggestion();renderTranscript();toast('info',s.source==='demo'?L('Simülasyon başladı. Girdiler yapaydır.','Simulation started. Inputs are synthetic.'):L('Analiz başladı. Sonuçlar olasılıksal tahmindir.','Analysis started. Results are probabilistic estimates.'))}
+$('#file-in').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const s=newSession('file');S.sess=s;try{await startFile(f);if(S.consent.face)loadFace();beginRun(s);s.fileName=f.name;showEnv(L('Video dosyası analiz ediliyor. Videodaki konuşma otomatik yazıya dökülmez; önemli cümleleri transkript kutusuna elle ekleyebilirsiniz.','Analysing the video file. Speech in the video is not transcribed automatically; you can add key sentences to the transcript box by hand.'))}catch(err){console.warn(err);toast('warn',L('Video oynatılamadı. Farklı bir dosya biçimi deneyin (MP4/WebM).','The video could not be played. Try another format (MP4/WebM).'));S.sess=null;renderStatus()}});
+function togglePause(){const s=S.sess;if(!s||!s.running)return;s.paused=!s.paused;const v=$('#vid');
+  if(s.paused){if(s.source==='file')v.pause();stopASR();if(S.media.actx)S.media.actx.suspend().catch(()=>{});pushAlert('info','pause','Analiz duraklatıldı.','Analysis paused.',0)}
+  else{if(s.source==='file')v.play().catch(()=>{});if(S.media.actx)S.media.actx.resume().catch(()=>{});if(s.source==='live'&&S.micOn)startASR();pushAlert('info','resume','Analiz yeniden başlatıldı.','Analysis resumed.',0)}
+  $('#b-pause-l').textContent=s.paused?L('Devam et','Resume'):L('Duraklat','Pause');renderStatus()}
+function endSession(){const s=S.sess;if(!s||!s.running)return;s.running=false;s.ended=true;s.endedAt=new Date().toISOString();stopMedia();
+  const rep=buildReport(s);S.lastReport=rep;S.viewReport=rep;renderStatus();renderEngines();
+  if(s.consent.store&&!s.consent.demo){saveReport(rep).then(ok=>{if(ok)toast('good',L('Rapor, rıza doğrultusunda geçmişe kaydedildi.','Report saved to history as consented.'))})}
+  toast('good',L('Görüşme tamamlandı; rapor oluşturuldu.','Interview ended; report generated.'));location.hash='#report'}
+function startQuestion(){const t=$('#q-in').value.trim();const s=S.sess;if(!t)return;if(!s||!s.running){toast('info',L('Soru, analiz başladığında zaman çizelgesine eklenecek.','The question will be added to the timeline when analysis starts.'));return}s.questions.push({t:s.t,text:t});$('#q-in').value='';renderQList();drawTimeline();pushAlert('info','q'+s.questions.length,'Yeni soru: '+t,'New question: '+t,0)}
+
+/* ================= demo (simulated inputs) ================= */
+const DEMO=[
+ {dur:24,q:['Kendinizden kısaca bahseder misiniz?','Could you briefly tell us about yourself?'],
+  face:{happy:.38,neutral:.55,surprised:.03,fearful:.01,sad:.01,angry:.01,disgusted:.01},d:{brow:.01,inner:0,ear:-.01,corner:.03,mw:.04,lipH:0,gap:.02},
+  voice:{f0:1.0,var:2.6,jit:.2,rate:4.3,db:-24,pause:[.3,.7]},
+  lines:[[4,'Merhaba, ben yazılım geliştiriciyim ve beş yıldır bu alanda çalışıyorum.'],[13,'İşimi severek yapıyorum ve ekip çalışmasında kendimi rahat hissediyorum.']]},
+ {dur:28,q:['Son projenizde karşılaştığınız en zor teknik sorun neydi?','What was the hardest technical problem in your last project?'],
+  face:{happy:.03,neutral:.52,surprised:.05,fearful:.24,sad:.12,angry:.02,disgusted:.02},d:{brow:.05,inner:-.025,ear:.03,corner:-.01,mw:0,lipH:-.012,gap:.02},
+  voice:{f0:1.11,var:2.1,jit:.48,rate:3.6,db:-25,pause:[1.2,2.6]},
+  lines:[[5,'Açıkçası emin değilim, sanırım en zoru veri tabanı geçişiydi.'],[16,'O dönemde biraz zorlandım ve yapamayabilirim diye endişeliydim.']]},
+ {dur:24,q:['Bu pozisyonda sizi en çok ne heyecanlandırıyor?','What excites you most about this role?'],
+  face:{happy:.55,neutral:.25,surprised:.16,fearful:.01,sad:.01,angry:.01,disgusted:.01},d:{brow:.06,inner:.01,ear:-.03,corner:.045,mw:.06,lipH:.01,gap:.09},
+  voice:{f0:1.12,var:3.6,jit:.24,rate:5.2,db:-21,pause:[.25,.5]},
+  lines:[[4,'Gerçekten heyecanlıyım, bu ekiple çalışmak istiyorum!'],[13,'Yeni teknolojileri öğrenebilirim ve bunu başarabilirim diye düşünüyorum.']]},
+ {dur:24,q:['Ekip içinde yaşadığınız bir anlaşmazlığı anlatır mısınız?','Can you describe a disagreement within your team?'],
+  face:{happy:.04,neutral:.6,surprised:.02,fearful:.08,sad:.05,angry:.14,disgusted:.07},d:{brow:-.04,inner:-.045,ear:0,corner:-.025,mw:-.02,lipH:-.04,gap:.01},
+  voice:{f0:1.09,var:1.4,jit:.42,rate:4.9,db:-20,pause:[.3,.6],sudden:true},
+  lines:[[4,'Her şey harikaydı, kesinlikle hiçbir sorun yaşamadık.'],[13,'Ekiple çok mutlu ve memnundum, gerçekten.']]},
+ {dur:22,q:['Uzun bir gün oldu; devam etmek sizin için uygun mu?','It has been a long day; are you comfortable continuing?'],
+  face:{happy:.05,neutral:.75,surprised:.01,fearful:.02,sad:.14,angry:.01,disgusted:.02},d:{brow:-.01,inner:0,ear:-.07,corner:-.015,mw:-.01,lipH:0,gap:.01},
+  voice:{f0:.93,var:1.2,jit:.25,rate:3.2,db:-30,pause:[.8,1.6]},
+  lines:[[5,'Biraz yorgunum ama devam edebilirim, sorun değil.']]}];
+const D_ST={phase:-1,pt:0,speaking:false,segLeft:0,sm:null,words:null,wordT:0};
+function resetDemo(){Object.assign(D_ST,{phase:-1,pt:0,speaking:false,segLeft:0,sm:null,words:null,wordT:0,lineIdx:0})}
+function demoTick(s,dt){let acc=0,ph=-1;for(let i=0;i<DEMO.length;i++){if(s.t<acc+DEMO[i].dur){ph=i;break}acc+=DEMO[i].dur}
+  if(ph<0){toast('good',L('Simülasyon senaryosu tamamlandı.','Simulation script finished.'));endSession();return}
+  const P2=DEMO[ph],pt=s.t-acc;
+  if(ph!==D_ST.phase){D_ST.phase=ph;D_ST.lineIdx=0;D_ST.words=null;s.questions.push({t:s.t,text:P2.q[S.lang==='en'?1:0]});renderQList()}
+  // transcript: reveal words as partial, then finalise
+  if(!D_ST.words&&D_ST.lineIdx<P2.lines.length&&pt>=P2.lines[D_ST.lineIdx][0]){D_ST.words=P2.lines[D_ST.lineIdx][1].split(' ');D_ST.wordT=0;D_ST.shown=0}
+  if(D_ST.words){D_ST.wordT+=dt;const n=Math.min(D_ST.words.length,Math.floor(D_ST.wordT/0.32));if(n!==D_ST.shown){D_ST.shown=n;S.asr.partial=D_ST.words.slice(0,n).join(' ');renderTranscript()}
+    if(n>=D_ST.words.length&&D_ST.wordT>D_ST.words.length*0.32+0.4){const t=D_ST.words.join(' ');D_ST.words=null;D_ST.lineIdx++;S.asr.partial='';addTranscript(t,'demo')}}
+  // face (simulated model output → same analysis rules)
+  const tgtE=P2.face,tgtD=P2.d;if(!D_ST.sm)D_ST.sm={e:{...tgtE},d:{...tgtD}};const a=Math.min(1,dt*1.2);
+  for(const k in tgtE)D_ST.sm.e[k]+=(tgtE[k]-D_ST.sm.e[k])*a;for(const k in tgtD)D_ST.sm.d[k]+=(tgtD[k]-D_ST.sm.d[k])*a;
+  const e={};let es=0;for(const k in D_ST.sm.e){e[k]=Math.max(0.001,D_ST.sm.e[k]+rnd(-.03,.03));es+=e[k]}for(const k in e)e[k]/=es;
+  const dd={};for(const k in D_ST.sm.d)dd[k]=D_ST.sm.d[k]+rnd(-.006,.006);
+  const F=s.face;F.lastSeen=s.t;F.base=F.base||{};F.res={expr:e,d:dd,f:{gap:.02+pos(dd.gap)},det:0.92,size:0.3,move:rnd(0,.02),calibrated:true};
+  // voice frames
+  const V=P2.voice;if(D_ST.segLeft<=0){D_ST.speaking=!D_ST.speaking;D_ST.segLeft=D_ST.speaking?rnd(1.6,3.8):rnd(V.pause[0],V.pause[1])}D_ST.segLeft-=dt;
+  if(!s.vbase&&s.t>3)s.vbase={p:150,r:4.3,v:-24,pv:2.5};
+  const ph2=s.t*V.rate*Math.PI;let db=-62+rnd(-2,2),pitch=0,speech=false;
+  if(D_ST.speaking){const env=Math.pow(Math.abs(Math.sin(ph2)),1.4);db=V.db-9+env*12+rnd(-1.5,1.5)+(V.sudden&&Math.random()<.03?12:0);speech=db>-50;
+    if(env>0.25){const endFall=D_ST.segLeft<0.5?-(0.5-D_ST.segLeft)*4:0;pitch=150*V.f0*Math.pow(2,(V.var*1.5*Math.sin(s.t*1.3)+rnd(-1,1)*V.jit*1.6+endFall)/12)}}
+  pushFrame(s,{t:s.t,db,pitch,speech})}
+function drawDemoFace(s){const c=$('#ov'),{w,h,d}=fitCanvas(c),g=c.getContext('2d');g.clearRect(0,0,w,h);if(!s||(!s.running&&!s.ended))return;const r=s.face.res;if(!r)return;
+  g.fillStyle='#0E1520';g.fillRect(0,0,w,h);g.strokeStyle='rgba(255,255,255,.05)';g.lineWidth=1;for(let x=0;x<w;x+=24*d){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke()}for(let y=0;y<h;y+=24*d){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke()}
+  const cx=w/2,cy=h*0.5,R=Math.min(w,h)*0.3,dd=r.d,u=R/3;
+  g.strokeStyle='rgba(220,228,240,.55)';g.lineWidth=2*d;g.beginPath();g.ellipse(cx,cy,R*0.78,R,0,0,7);g.stroke();
+  const k=s.chan&&s.chan.face&&s.chan.face.q>0?s.chan.face.lab:'neutral';g.strokeStyle=catColor(k);g.lineWidth=2*d;const bx=cx-R*1.0,by=cy-R*1.2,bw=R*2,bh=R*2.4,L2=R*0.3;
+  g.beginPath();[[bx,by,1,1],[bx+bw,by,-1,1],[bx,by+bh,1,-1],[bx+bw,by+bh,-1,-1]].forEach(([x,y,sx,sy])=>{g.moveTo(x+sx*L2,y);g.lineTo(x,y);g.lineTo(x,y+sy*L2)});g.stroke();
+  const ey=cy-R*0.2,ex=R*0.33,browY=ey-u*0.75-dd.brow*u*6,inner=dd.inner*u*6;
+  g.strokeStyle=col('neu-3');g.lineWidth=3*d;g.beginPath();g.moveTo(cx-ex-u*0.8,browY+u*0.1);g.lineTo(cx-u*0.25-inner,browY+(dd.inner<-.02?u*0.25:0));g.moveTo(cx+ex+u*0.8,browY+u*0.1);g.lineTo(cx+u*0.25+inner,browY+(dd.inner<-.02?u*0.25:0));g.stroke();
+  const eh=clamp(u*0.32+dd.ear*u*5,u*0.06,u*0.6);g.strokeStyle=col('unc-1');g.lineWidth=2*d;[-1,1].forEach(sg=>{g.beginPath();g.ellipse(cx+sg*ex,ey,u*0.5,eh,0,0,7);g.stroke();g.fillStyle='rgba(220,228,240,.8)';g.beginPath();g.arc(cx+sg*ex,ey,Math.min(eh,u*0.18),0,7);g.fill()});
+  const my=cy+R*0.48,mw=u*1.1*(1+dd.mw*3),cv=dd.corner*u*12,op=pos(dd.gap)*u*2.5;g.strokeStyle=cv>0?col('pos-2'):cv<-1?col('neg-3'):'rgba(220,228,240,.75)';g.lineWidth=(dd.lipH<-.02?3.4:2.4)*d;
+  g.beginPath();g.moveTo(cx-mw,my-cv);g.quadraticCurveTo(cx,my+cv*1.2+op,cx+mw,my-cv);g.stroke();if(op>2){g.beginPath();g.moveTo(cx-mw*0.8,my-cv*0.8);g.quadraticCurveTo(cx,my-cv*0.2-op*0.2,cx+mw*0.8,my-cv*0.8);g.stroke()}
+  g.fillStyle='rgba(255,255,255,.55)';for(let i=0;i<17;i++){const an=Math.PI*(0.08+0.84*i/16);g.beginPath();g.arc(cx-Math.cos(an)*R*0.78,cy+Math.sin(an)*R*0.95-R*0.05,1.5*d,0,7);g.fill()}
+  g.fillStyle='rgba(230,235,243,.72)';g.font=`600 ${11*d}px IBM Plex Mono, monospace`;g.textAlign='right';g.fillText(L('SİMÜLE YÜZ ŞEMASI — GERÇEK KİŞİ DEĞİL','SIMULATED FACE SCHEMATIC — NOT A REAL PERSON'),w-10*d,h-12*d);g.textAlign='left'}
+
+/* ================= report ================= */
+function buildReport(s){const tl=s.timeline,n=tl.length||1;const share={pos:0,neg:0,neu:0,unc:0};tl.forEach(p=>share[CATS[p.k].g]++);for(const k in share)share[k]=share[k]/n;
+  const va=s.vall;const voiced=va.pitches;const pauses=[];{let run=0,seen=false;}
+  const qs=s.questions.map((q,i)=>{const end=i+1<s.questions.length?s.questions[i+1].t:s.t;const seg=tl.filter(p=>p.t>=q.t&&p.t<end);const sh={pos:0,neg:0,neu:0,unc:0};seg.forEach(p=>sh[CATS[p.k].g]++);const m=seg.length||1;for(const k in sh)sh[k]/=m;
+    const cats={};seg.forEach(p=>cats[p.k]=(cats[p.k]||0)+1);const dom=Object.entries(cats).sort((a,b)=>b[1]-a[1])[0];return{text:q.text,t:q.t,end,n:seg.length,sh,val:mean(seg.map(p=>p.val)),dom:dom?dom[0]:'insufficient',conf:s.conflicts.filter(c=>c.q===i).length}});
+  const vq=a=>a.length?mean(a):0;
+  const kw=Object.values(s.kw).sort((a,b)=>b.n-a.n).slice(0,30).map(k=>({word:k.word,cat:k.cat,n:k.n,ctx:k.ctx[0]}));
+  const vstat={pitchMed:voiced.length?median(voiced):0,p10:pct(voiced,.1),p90:pct(voiced,.9),vol:vq(va.vols),speechSec:s.speechMs/1000};
+  // aggregate pauses & rate from frames history via timeline-sampled channels
+  const relAvg=vq(tl.map(p=>p.rel));
+  return{id:s.id,source:s.source,code:s.consent.code||'',startedAt:s.startedAt,endedAt:s.endedAt||new Date().toISOString(),dur:s.t,speechSec:s.speechMs/1000,share,
+    tl:tl.length>600?tl.filter((_,i)=>i%Math.ceil(tl.length/600)===0):tl,questions:s.questions,qs,changes:s.changes,faceEvents:s.faceEvents.slice(0,80),conflicts:s.conflicts,kw,
+    vstat,qual:{face:vq(s.qual.face),voice:vq(s.qual.voice),text:vq(s.qual.text),rel:relAvg},sugg:s.sugg.map(x=>({t:x.t,key:x.key})),alerts:s.alerts.length,consent:s.consent,fileName:s.fileName||'',
+    txCount:s.tx.length,simulated:s.source==='demo'}}
+function relLabel(r){return r>.55?L('Orta-yüksek','Moderate-high'):r>.3?L('Orta','Moderate'):r>.12?L('Düşük','Low'):L('Çok düşük','Very low')}
+function renderReportView(){const box=$('#rep');box.replaceChildren();const r=S.viewReport||S.lastReport;$('#b-pdf').disabled=!r;$('#b-save').disabled=!r||r.simulated||!(r.consent&&r.consent.store)||r.saved;
+  $('#b-save').title=r&&r.simulated?L('Simülasyon raporları geçmişe kaydedilmez.','Simulation reports are not saved to history.'):r&&!(r.consent&&r.consent.store)?L('Aday saklama izni vermedi.','The candidate did not consent to storage.'):'';
+  if(!r){const e=el('div','empty');e.textContent=L('Henüz rapor yok. Canlı Mülakat ekranında bir görüşmeyi (veya simülasyonu) başlatıp “Bitir ve raporla”ya bastığınızda rapor burada otomatik oluşur. Geçmişteki raporlar Görüşme Geçmişi sayfasından açılır.','No report yet. Start an interview (or the simulation) on Live Interview and press “End & report”; the report is generated here automatically. Past reports open from History.');box.appendChild(e);return}
+  box.appendChild(reportEl(r))}
+function reportEl(r){const R=el('div','report');R.id='report-doc';
+  const h=el('div','rep-head');const hl=el('div');hl.style.flex='1';hl.style.minWidth='0';hl.appendChild(el('div','eyebrow','AI Emotion Intelligence · '+L('Mülakat Sonu Raporu','Post-Interview Report')));
+  hl.appendChild(el('h2','',(r.code?r.code+' · ':'')+new Date(r.startedAt).toLocaleString(S.lang==='en'?'en-GB':'tr-TR',{dateStyle:'medium',timeStyle:'short'})));
+  hl.appendChild(el('div','small muted',L('Kaynak: ','Source: ')+({live:L('Kamera + Mikrofon','Camera + Mic'),file:L('Video dosyası','Video file')+(r.fileName?' ('+r.fileName+')':''),demo:L('Simülasyon','Simulation')})[r.source]));h.appendChild(hl);
+  if(r.simulated)h.appendChild(el('span','status sim',L('SİMÜLE VERİ — gerçek bir kişiye ait değil','SIMULATED DATA — not a real person')));R.appendChild(h);
+  const disc=el('div','notice');disc.appendChild(el('div','',L('Bu rapor gözlemlenebilir sinyallere dayalı olasılıksal tahminleri özetler. Adayın işe uygunluğu, dürüstlüğü veya kişilik özellikleri hakkında puan ya da karar içermez ve işe alım kararını otomatikleştirmek için kullanılamaz.','This report summarises probabilistic estimates based on observable signals. It contains no score or decision about the candidate’s suitability, honesty or personality, and cannot be used to automate a hiring decision.')));R.appendChild(disc);
+  const g=el('div','rep-grid');const stat=(k,v)=>{const d=el('div','stat');d.appendChild(el('div','k',k));d.appendChild(el('div','v',v));g.appendChild(d)};
+  stat(L('Görüşme süresi','Interview duration'),fmt(r.dur));stat(L('Analiz edilen konuşma','Speech analysed'),fmt(r.speechSec));stat(L('Duygu değişimi','Emotion changes'),String(r.changes.length));stat(L('Sinyal uyuşmazlığı','Signal mismatches'),String(r.conflicts.length));R.appendChild(g);
+  // shares
+  const sec=(title)=>{const d=el('div','rep-sec');d.appendChild(el('h3','',title));R.appendChild(d);return d};
+  let d=sec(L('Olumlu ve zorlayıcı sinyallerin süreye göre dağılımı','Share of time by signal group'));const bar=el('div','share');[['pos','pos-1'],['neg','neg-1'],['neu','neu-3'],['unc','unc-1']].forEach(([k,c])=>{const i=el('i');i.style.width=(r.share[k]*100)+'%';i.style.background=col(c);bar.appendChild(i)});d.appendChild(bar);
+  d.appendChild(el('div','small muted',[['pos',L('Olumlu','Positive')],['neg',L('Zorlayıcı','Challenging')],['neu',L('Nötr','Neutral')],['unc',L('Belirsiz/yetersiz','Uncertain/insufficient')]].map(([k,t])=>t+' %'+Math.round(r.share[k]*100)).join(' · ')));
+  d=sec(L('Duygu değişim zaman çizelgesi','Emotion change timeline'));const cw=el('div','tl-wrap');const cv=el('canvas','tl');cw.appendChild(cv);d.appendChild(cw);requestAnimationFrame(()=>drawTimeline(cv,{timeline:r.tl,questions:r.questions}));
+  // questions
+  d=sec(L('Sorulara göre gözlemlenebilir değişimler','Observable changes by question'));
+  if(r.qs.length){const tw=el('div','tbl-wrap'),t=el('table');t.innerHTML=`<thead><tr><th>#</th><th>${esc(L('Soru','Question'))}</th><th>${esc(L('Zaman','Time'))}</th><th>${esc(L('Baskın sinyal','Dominant signal'))}</th><th>${esc(L('Dağılım','Distribution'))}</th><th>${esc(L('Uyuşmazlık','Mismatch'))}</th></tr></thead>`;const tb=el('tbody');
+    r.qs.forEach((q,i)=>{const tr=el('tr');tr.appendChild(el('td','num',String(i+1)));tr.appendChild(el('td','',q.text));tr.appendChild(el('td','num',fmt(q.t)+'–'+fmt(q.end)));const td=el('td');td.appendChild(el('span','chip '+CATS[q.dom].g,cn(q.dom)));tr.appendChild(td);
+      const t2=el('td');const b=el('div','share');b.style.minWidth='120px';[['pos','pos-1'],['neg','neg-1'],['neu','neu-3'],['unc','unc-1']].forEach(([k,c])=>{const ii=el('i');ii.style.width=q.sh[k]*100+'%';ii.style.background=col(c);b.appendChild(ii)});t2.appendChild(b);tr.appendChild(t2);tr.appendChild(el('td','num',String(q.conf)));tb.appendChild(tr)});t.appendChild(tb);tw.appendChild(t);d.appendChild(tw);
+    const valid=r.qs.filter(q=>q.n>=5);if(valid.length>=2){const rel=[...valid].sort((a,b)=>(b.sh.pos-b.sh.neg)-(a.sh.pos-a.sh.neg));const best=rel[0],worst=rel[rel.length-1];
+      d.appendChild(el('div','small',L(`Gözlemlenebilir sinyallere göre en rahat iletişim “${best.text}” sorusunda, en fazla zorlayıcı sinyal “${worst.text}” sorusunda gözlendi. Bu, sorunun içeriğine verilen doğal bir tepki olabilir; adayla ilgili bir değerlendirme değildir.`,`Based on observable signals, communication appeared most at ease during “${best.text}”, and the most challenging signals appeared during “${worst.text}”. This may be a natural reaction to the question itself; it is not an assessment of the candidate.`)))}}
+  else d.appendChild(el('div','small muted',L('Bu görüşmede soru işaretlenmedi.','No questions were marked in this interview.')));
+  // changes / face events
+  const two=el('div','two');R.appendChild(two);
+  const left=el('div','rep-sec');left.appendChild(el('h3','',L('Duygu değişimlerinin zamanları','When emotion changes occurred')));const ul=el('ul','obs');r.changes.slice(0,14).forEach(c=>ul.appendChild(el('li','',fmt(c.t)+' · '+cn(c.from)+' → '+cn(c.to))));if(!r.changes.length)ul.appendChild(el('li','',L('Kayda değer değişim yok.','No notable changes.')));left.appendChild(ul);two.appendChild(left);
+  const right=el('div','rep-sec');right.appendChild(el('h3','',L('Yüz ifadesi değişimleri','Facial expression changes')));const ul2=el('ul','obs');r.faceEvents.slice(0,14).forEach(f=>ul2.appendChild(el('li','',fmt(f.t)+' · '+cn(f.k)+(f.moves&&f.moves.length?' — '+f.moves.slice(0,3).map(m=>MOVES[m][S.lang==='en'?1:0]).join(', '):''))));if(!r.faceEvents.length)ul2.appendChild(el('li','',L('Belirgin ani yüz değişimi kaydedilmedi.','No marked sudden facial change recorded.')));right.appendChild(ul2);two.appendChild(right);
+  // voice
+  d=sec(L('Ses tonu ve konuşma özellikleri','Voice tone and speech characteristics'));const vg=el('div','rep-grid');const vs=r.vstat;
+  [[L('Ortanca perde','Median pitch'),vs.pitchMed?Math.round(vs.pitchMed)+' Hz':'—'],[L('Perde aralığı (p10–p90)','Pitch range (p10–p90)'),vs.p90?Math.round(vs.p10)+'–'+Math.round(vs.p90)+' Hz':'—'],[L('Ort. konuşma şiddeti','Mean speech loudness'),vs.vol?Math.round(vs.vol)+' dBFS':'—'],[L('Konuşma oranı','Speaking ratio'),r.dur?'%'+Math.round(r.speechSec/r.dur*100):'—']].forEach(([k,v])=>{const s2=el('div','stat');s2.appendChild(el('div','k',k));s2.appendChild(el('div','v',v));vg.appendChild(s2)});d.appendChild(vg);
+  // keywords
+  d=sec(L('Kullanılan önemli kelimeler','Key words used'));const ch=el('div','chips');r.kw.forEach(k=>{const c=el('span','chip '+CATS[k.cat].g);c.appendChild(el('b','',k.word));c.appendChild(document.createTextNode(' ×'+k.n+' · '+cn(k.cat)));c.title=k.ctx||'';ch.appendChild(c)});if(!r.kw.length)ch.appendChild(el('span','small muted',L('Transkriptte duygu kelimesi bulunmadı veya transkript yok.','No emotion words in the transcript, or no transcript.')));d.appendChild(ch);
+  // conflicts
+  d=sec(L('Sinyal uyuşmazlıkları','Signal mismatches'));const ul3=el('ul','obs');r.conflicts.slice(0,12).forEach(c=>ul3.appendChild(el('li','',fmt(c.t)+' · '+L(`${cap(chName(c.p,'tr'))} olumlu, ${chName(c.n,'tr')} zorlayıcı`,`${cap(chName(c.p,'en'))} positive, ${chName(c.n,'en')} challenging`)+(c.q>=0&&r.questions[c.q]?' — '+L('Soru ','Q')+(c.q+1):''))));if(!r.conflicts.length)ul3.appendChild(el('li','',L('Kanallar arası belirgin uyuşmazlık yok.','No marked cross-channel mismatch.')));d.appendChild(ul3);
+  // quality
+  d=sec(L('Veri kalitesi ve analiz güvenilirliği','Data quality and reliability'));const qg=el('div','rep-grid');[[L('Yüz verisi','Face data'),r.qual.face],[L('Ses verisi','Voice data'),r.qual.voice],[L('Metin verisi','Text data'),r.qual.text],[L('Genel güvenilirlik','Overall reliability'),r.qual.rel]].forEach(([k,v])=>{const s2=el('div','stat');s2.appendChild(el('div','k',k));s2.appendChild(el('div','v','%'+Math.round(v*100)));s2.appendChild(el('div','small muted',relLabel(v)));qg.appendChild(s2)});d.appendChild(qg);
+  d.appendChild(el('div','small muted',L('Güvenilirlik; yüz tespit oranı, konuşma miktarı, metin uzunluğu ve kişisel baz çizgisinin oluşup oluşmadığına göre hesaplanır. Ses ve metin analizi eğitilmiş bir duygu modeli değil, açık kurallardır.','Reliability is computed from face detection rate, amount of speech, text length and whether a personal baseline was established. Voice and text analysis use explicit rules, not a trained emotion model.')));
+  // suggestions
+  d=sec(L('Görüşmeci için iletişim önerileri','Communication suggestions for the interviewer'));const cnt={};r.sugg.forEach(x=>cnt[x.key]=(cnt[x.key]||0)+1);const ul4=el('ul','obs');
+  Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,4).forEach(([k])=>{const sg=SUGG[k][S.lang];const li=el('li');li.appendChild(el('strong','',sg.h+': '));li.appendChild(document.createTextNode(sg.b.slice(0,2).join(' ')));ul4.appendChild(li)});
+  ul4.appendChild(el('li','',L('Uzun duraksamaları olumsuz yorumlamayın; düşünme ve cevap oluşturma süreci olabilir.','Do not read long pauses negatively; they may reflect thinking and composing an answer.')));d.appendChild(ul4);
+  const foot=el('div','disc',L(`Oluşturulma: ${new Date(r.endedAt).toLocaleString('tr-TR')} · Rıza: ${r.consent&&r.consent.demo?'simülasyon (kişi yok)':r.consent&&r.consent.at?new Date(r.consent.at).toLocaleString('tr-TR'):'—'} · Ham görüntü/ses saklanmadı.`,`Generated: ${new Date(r.endedAt).toLocaleString('en-GB')} · Consent: ${r.consent&&r.consent.demo?'simulation (no person)':r.consent&&r.consent.at?new Date(r.consent.at).toLocaleString('en-GB'):'—'} · No raw video/audio stored.`));R.appendChild(foot);
+  return R}
+
+/* ================= history storage ================= */
+async function histRef(){const db=S.caps.db,user=S.caps.user;if(!db||!user)return null;try{const id=await user.id();if(!id)return null;return db.collection('data/users/'+id+'/interviews')}catch(e){return null}}
+async function saveReport(r){const copy=JSON.parse(JSON.stringify(r));delete copy.saved;const ref=await histRef();
+  try{if(ref){await ref.doc(r.id).set({json:JSON.stringify(copy),startedAt:r.startedAt,code:r.code,dur:r.dur});r.saved=true;return true}}catch(e){console.warn(e)}
+  const all=store.get('aei-history')||[];all.unshift(copy);store.set('aei-history',all.slice(0,50));r.saved=true;if(S.route==='report')renderReportView();return true}
+async function loadHistory(){const ref=await histRef();if(ref){try{const snap=await ref.get();const out=[];snap.docs.forEach(d=>{try{out.push(JSON.parse(d.data().json))}catch(e){}});return out.sort((a,b)=>b.startedAt.localeCompare(a.startedAt))}catch(e){console.warn(e)}}return store.get('aei-history')||[]}
+async function deleteReport(id){const ref=await histRef();if(ref){try{await ref.doc(id).delete()}catch(e){}}const all=(store.get('aei-history')||[]).filter(x=>x.id!==id);store.set('aei-history',all)}
+async function renderHistory(){const box=$('#hist');box.replaceChildren();box.appendChild(el('div','muted small',L('Yükleniyor…','Loading…')));
+  $('#store-where').textContent=S.caps.db?L('Kayıtlar bu yayındaki özel kullanıcı alanınızda tutulur; diğer görüntüleyenler göremez.','Records are kept in your private user area of this page; other viewers cannot see them.'):L('Kayıtlar yalnızca bu tarayıcıda (yerel depolama) tutulur.','Records are kept only in this browser (local storage).');
+  const list=await loadHistory();box.replaceChildren();
+  if(!list.length){box.appendChild(el('div','empty',L('Kayıtlı görüşme yok. Aday saklama iznini verdiyse, görüşme bittiğinde özet otomatik olarak buraya eklenir.','No saved interviews. If the candidate consents to storage, the summary is added here automatically when the interview ends.')));return}
+  const tw=el('div','tbl-wrap'),t=el('table');t.innerHTML=`<thead><tr><th>${esc(L('Tarih','Date'))}</th><th>${esc(L('Aday kodu','Candidate code'))}</th><th>${esc(L('Süre','Duration'))}</th><th>${esc(L('Sinyal dağılımı','Signal mix'))}</th><th>${esc(L('Güvenilirlik','Reliability'))}</th><th></th></tr></thead>`;const tb=el('tbody');
+  list.forEach(r=>{const tr=el('tr');tr.appendChild(el('td','num',new Date(r.startedAt).toLocaleString(S.lang==='en'?'en-GB':'tr-TR',{dateStyle:'short',timeStyle:'short'})));tr.appendChild(el('td','',r.code||'—'));tr.appendChild(el('td','num',fmt(r.dur)));
+    const td=el('td');const b=el('div','share');b.style.minWidth='120px';[['pos','pos-1'],['neg','neg-1'],['neu','neu-3'],['unc','unc-1']].forEach(([k,c])=>{const i=el('i');i.style.width=r.share[k]*100+'%';i.style.background=col(c);b.appendChild(i)});td.appendChild(b);tr.appendChild(td);
+    tr.appendChild(el('td','',relLabel(r.qual.rel)));const ac=el('td');ac.style.whiteSpace='nowrap';const o=el('button','btn',L('Raporu aç','Open report'));o.onclick=()=>{r.saved=true;S.viewReport=r;location.hash='#report'};
+    const del=el('button','btn ghost danger',L('Sil','Delete'));del.onclick=async()=>{if(del.dataset.arm){await deleteReport(r.id);renderHistory()}else{del.dataset.arm='1';del.textContent=L('Silmeyi onayla','Confirm delete')}};ac.appendChild(o);ac.appendChild(del);tr.appendChild(ac);tb.appendChild(tr)});
+  t.appendChild(tb);tw.appendChild(t);box.appendChild(tw)}
+$('#b-wipe').addEventListener('click',async e=>{const b=e.currentTarget;if(!b.dataset.arm){b.dataset.arm='1';b.textContent=L('Emin misiniz? Tekrar basın','Are you sure? Press again');setTimeout(()=>{delete b.dataset.arm;b.textContent=L('Tüm kayıtları sil','Delete all records')},4000);return}
+  const list=await loadHistory();for(const r of list)await deleteReport(r.id);store.set('aei-history',[]);delete b.dataset.arm;b.textContent=L('Tüm kayıtları sil','Delete all records');toast('good',L('Tüm kayıtlar silindi.','All records deleted.'));renderHistory()});
+
+/* ================= PDF ================= */
+async function exportPDF(){const r=S.viewReport||S.lastReport;const node=$('#report-doc');if(!r||!node)return;
+  if(!window.html2canvas||!window.jspdf){toast('warn',L('PDF kütüphanesi yüklenemedi (ağ bağlantısını kontrol edin).','PDF library failed to load (check your network).'));return}
+  const b=$('#b-pdf');b.disabled=true;b.textContent=L('PDF hazırlanıyor…','Preparing PDF…');
+  try{const canvas=await html2canvas(node,{scale:2,backgroundColor:getComputedStyle(document.body).backgroundColor,useCORS:true,logging:false});
+    const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:'mm',format:'a4',orientation:'portrait'});const pw=210,ph=297,m=10,iw=pw-2*m;const pxPerMm=canvas.width/iw;const pageHpx=Math.floor((ph-2*m)*pxPerMm);
+    for(let y=0,pg=0;y<canvas.height;y+=pageHpx,pg++){const sl=document.createElement('canvas');sl.width=canvas.width;sl.height=Math.min(pageHpx,canvas.height-y);sl.getContext('2d').drawImage(canvas,0,y,canvas.width,sl.height,0,0,canvas.width,sl.height);if(pg)pdf.addPage();pdf.addImage(sl.toDataURL('image/jpeg',0.92),'JPEG',m,m,iw,sl.height/pxPerMm)}
+    const name='AEI-rapor-'+(r.code||r.id)+'.pdf';const blob=pdf.output('blob');
+    if(S.caps.dl){try{await S.caps.dl.save({filename:name,data:blob});toast('good',L('PDF kaydedildi.','PDF saved.'))}catch(e){if(e&&e.code!=='declined')toast('warn',L('PDF kaydedilemedi: ','Could not save PDF: ')+(e.code||''))}}
+    else{pdf.save(name)}}catch(e){console.warn(e);toast('warn',L('PDF oluşturulamadı.','Could not create PDF.'))}
+  b.disabled=false;b.textContent=L('PDF indir','Download PDF')}
+
+/* ================= consent / features ================= */
+function renderConsent(){const c=S.consent;$('#c-code').value=c.code||'';['inform','face','voice','text','store'].forEach(k=>$('#c-'+k).checked=!!c[k]);
+  $('#c-status').textContent=c.given?L('Rıza kaydedildi: ','Consent recorded: ')+new Date(c.at).toLocaleString(S.lang==='en'?'en-GB':'tr-TR'):L('Rıza kaydedilmedi; gerçek analiz başlatılamaz.','No consent recorded; real analysis cannot start.');
+  const pl=$('#privacy-list');pl.replaceChildren();[
+   ['Kamera görüntüsü ve ses yalnızca bu tarayıcıda işlenir; hiçbir kare veya ses kaydı saklanmaz ya da gönderilmez.','Camera video and audio are processed only in this browser; no frames or audio are stored or sent.'],
+   ['Otomatik transkript, tarayıcının konuşma tanıma hizmetini (veya Claude diktesini) kullanır; bu hizmet metni sunucuda işleyebilir.','Automatic transcription uses the browser’s speech service (or Claude dictation), which may process speech on a server.'],
+   ['Saklama izni varsa yalnızca türetilmiş özet (zaman çizelgesi, ölçüm özetleri, kelimeler) kaydedilir; Görüşme Geçmişi’nden tek tek veya topluca silinebilir.','With storage consent, only the derived summary (timeline, measure summaries, words) is saved; it can be deleted one by one or all at once from History.'],
+   ['Rıza geri çekildiğinde yeni analiz başlatılamaz; süren analiz durdurulur.','When consent is withdrawn no new analysis can start and a running one is stopped.'],
+   ['Sistem işe uygunluk, dürüstlük veya kişilik puanı üretmez.','The system produces no suitability, honesty or personality score.']].forEach(x=>pl.appendChild(el('li','',S.lang==='en'?x[1]:x[0])))}
+$('#consent-form').addEventListener('submit',e=>{e.preventDefault();const c=S.consent;c.code=$('#c-code').value.trim();['inform','face','voice','text','store'].forEach(k=>c[k]=$('#c-'+k).checked);
+  if(!c.inform||!(c.face||c.voice||c.text)){toast('qual',L('Adayın bilgilendirildiğini onaylayın ve en az bir analiz kanalını seçin.','Confirm the candidate was informed and select at least one analysis channel.'));c.given=false}else{c.given=true;c.at=new Date().toISOString();toast('good',L('Rıza kaydedildi. Canlı Mülakat ekranından analizi başlatabilirsiniz.','Consent recorded. You can start analysis from Live Interview.'))}renderConsent()});
+$('#c-revoke').addEventListener('click',()=>{Object.assign(S.consent,{given:false,inform:false,face:false,voice:false,text:false,store:false,at:null});if(S.sess&&S.sess.running&&S.sess.source!=='demo'){endSession();toast('warn',L('Rıza geri çekildi; analiz durduruldu.','Consent withdrawn; analysis stopped.'))}renderConsent()});
+function renderFeatures(){const t=$('#feat-tbl');const st=(k)=>({ok:['ok',L('Çalışıyor','Working')],heur:['heur',L('Sezgisel kurallar','Heuristic rules')],model:['ok',L('Açık kaynak model','Open-source model')],sim:['sim',L('Simüle','Simulated')],no:['no',L('Entegre değil','Not integrated')]})[k];
+  const rows=[
+   ['Kamera görüntüsü, yüz tespit alanı, bağlantı durumu','Camera feed, face box, connection status','Canlı Mülakat › A','Live › A','ok','getUserMedia; yerel açılışta veya izin veren tarayıcıda.','getUserMedia; when opened locally or in a browser that permits it.'],
+   ['Yüz ifadesi olasılıkları (7 temel ifade) ve 68 yüz noktası','Expression probabilities (7 basic) and 68 landmarks','A, E','A, E','model','face-api (TinyFaceDetector + Landmark68Tiny + Expression), tamamen tarayıcıda.','face-api (TinyFaceDetector + Landmark68Tiny + Expression), fully in-browser.'],
+   ['Kaş, göz, ağız köşesi, dudak sıkma, gülümseme ölçümleri','Brow, eye, mouth-corner, lip-press, smile measures','A (etiketler)','A (tags)','heur','Yüz noktalarından geometrik ölçüm, kişisel nötr referansa göre. Alın kırışıklığı ve çene gerilimi dolaylı tahmindir.','Geometric measures from landmarks vs a personal neutral reference. Forehead wrinkles and jaw tension are indirect.'],
+   ['20 duygu kategorisine eşleme','Mapping to 20 emotion categories','B, E','B, E','heur','Model çıktıları ve ölçümler kural ağırlıklarıyla eşlenir; bu kategoriler için eğitilmiş model yoktur.','Model outputs and measures are mapped by rule weights; there is no model trained for these categories.'],
+   ['Ses perdesi, şiddet, titreme, hız, duraksama, tonlama, cümle sonu','Pitch, loudness, jitter, rate, pauses, intonation, phrase ends','C','C','ok','Web Audio ile otokorelasyon ve enerji ölçümü. Hız, hece çekirdeği tahminidir.','Autocorrelation and energy via Web Audio. Rate is a syllable-nucleus estimate.'],
+   ['Ses → duygu yorumu','Voice → emotion reading','C, E','C, E','heur','Kişisel baz çizgisine göre kurallar; ör. yüksek ses tek başına öfke sayılmaz.','Rules vs personal baseline; e.g. loudness alone is never anger.'],
+   ['Canlı transkript','Live transcript','D','D','ok','Tarayıcı Web Speech API (Chrome/Edge) veya Claude dikte; yoksa elle giriş.','Browser Web Speech API (Chrome/Edge) or Claude dictation; otherwise manual entry.'],
+   ['Dil tespiti (TR/EN), kelime, olumsuzluk, ironi analizi','Language detection (TR/EN), words, negation, irony','D','D','heur','Sözlük ve bağlam kuralları. İroni tespiti yalnızca kalıp ve çelişki işaretlerine dayanır.','Lexicon and context rules. Irony detection relies only on patterns and contradiction cues.'],
+   ['Çok modlu birleştirme ve uyuşmazlık tespiti','Multimodal fusion and mismatch detection','B, E, zaman çizelgesi','B, E, timeline','heur','Veri kalitesiyle ağırlıklı birleştirme; kanal değerlikleri ters ise “belirsiz”.','Quality-weighted fusion; opposite channel valences yield “ambiguous”.'],
+   ['Mülakat asistanı önerileri','Interview assistant suggestions','Sağ panel','Right rail','heur','Son 10 sn’nin baskın sinyaline göre kural tabanlı öneriler.','Rule-based suggestions from the dominant signal of the last 10 s.'],
+   ['Anlık uyarılar','Live alerts','Sağ panel + bildirim','Right rail + toast','ok','Süren zorlayıcı sinyal, uyuşmazlık, veri kalitesi, cihaz kopması.','Persisting challenging signal, mismatch, data quality, device loss.'],
+   ['Duraklat / devam / bitir, kamera-mikrofon aç/kapa','Pause / resume / end, camera-mic toggles','Kontrol çubuğu','Control bar','ok','',''],
+   ['Duygu değişim zaman çizelgesi ve soru işaretleri','Emotion timeline and question markers','Alt bant, Rapor','Bottom band, Report','ok','',''],
+   ['Mülakat sonu raporu ve PDF','Post-interview report and PDF','Raporlar','Reports','ok','Otomatik oluşturulur; PDF tarayıcıda üretilir.','Generated automatically; PDF is rendered in the browser.'],
+   ['Görüşme geçmişi (izinli saklama)','History (consented storage)','Görüşme Geçmişi','History','ok','Yalnızca türetilmiş özet; ham görüntü/ses yok.','Derived summary only; no raw video/audio.'],
+   ['Açık rıza ve gizlilik yönetimi','Explicit consent and privacy management','Rıza ve Gizlilik','Consent & Privacy','ok','Kanal bazında onay, geri çekme, silme.','Per-channel approval, withdrawal, deletion.'],
+   ['Simülasyon senaryosu','Simulation script','Kaynak › Simülasyon','Source › Simulation','sim','Yapay girdiler; her ekranda açıkça etiketlenir.','Synthetic inputs; clearly labelled on every screen.'],
+   ['Videodaki konuşmanın otomatik yazıya dökülmesi','Automatic transcription of an uploaded video','—','—','no','Tarayıcı API’leri dosya sesini yazıya dökmez; sunucu tarafı ASR gerekir.','Browser APIs do not transcribe file audio; server-side ASR is required.'],
+   ['Eğitilmiş ses/metin duygu modeli, mikro ifade analizi','Trained voice/text emotion model, micro-expression analysis','—','—','no','Bu prototipte yok. Mikro ifadeler bilimsel olarak tartışmalıdır ve kapsam dışı bırakıldı.','Not in this prototype. Micro-expressions are scientifically contested and left out of scope.']];
+  t.innerHTML=`<thead><tr><th>${esc(L('Özellik','Feature'))}</th><th>${esc(L('Arayüzde','In the UI'))}</th><th>${esc(L('Durum','Status'))}</th><th>${esc(L('Nasıl çalışır','How it works'))}</th></tr></thead>`;const tb=el('tbody');
+  rows.forEach(r=>{const tr=el('tr');tr.appendChild(el('td','',S.lang==='en'?r[1]:r[0]));tr.appendChild(el('td','',S.lang==='en'?r[3]:r[2]));const td=el('td');const [c,txt]=st(r[4]);td.appendChild(el('span','status '+c,txt));tr.appendChild(td);tr.appendChild(el('td','small',S.lang==='en'?r[6]:r[5]));tb.appendChild(tr)});t.appendChild(tb)}
+function showEnv(msg){$('#env-notice').hidden=false;$('#env-text').textContent=msg}
+
+/* ================= wiring ================= */
+$('#lang-tr').onclick=()=>{S.lang='tr';applyLang()};$('#lang-en').onclick=()=>{S.lang='en';applyLang()};
+$$('#src-seg button').forEach(b=>b.onclick=()=>{if(S.sess&&S.sess.running)return;S.source=b.dataset.src;S.sess=null;resetDemo();$('#env-notice').hidden=true;
+  if(S.source!=='demo'&&!S.consent.given)showEnv(L('Gerçek analiz için önce Rıza ve Gizlilik sayfasında adayın açık rızasını kaydedin.','For real analysis, first record the candidate’s explicit consent on the Consent & Privacy page.'));
+  if(S.source!=='demo')loadFace();renderStatus();renderEngines();renderLive(true);renderFeed();renderQList();renderSuggestion();renderTranscript();drawTimeline()});
+$('#b-start').onclick=startSession;$('#b-pause').onclick=togglePause;$('#b-end').onclick=endSession;
+$('#b-q').onclick=startQuestion;$('#q-in').addEventListener('keydown',e=>{if(e.key==='Enter')startQuestion()});
+$('#b-tx').onclick=()=>{const v=$('#tx-in').value.trim();if(!v)return;if(!S.sess||!S.sess.running){toast('info',L('Metin eklemek için önce analizi başlatın.','Start the analysis before adding text.'));return}addTranscript(v,'manual');$('#tx-in').value=''};
+$('#tx-in').addEventListener('keydown',e=>{if(e.key==='Enter')$('#b-tx').click()});
+$('#b-cam').onclick=()=>{S.camOn=!S.camOn;$('#b-cam').setAttribute('aria-pressed',S.camOn);const tr=S.media.stream&&S.media.stream.getVideoTracks()[0];if(tr)tr.enabled=S.camOn;if(S.sess&&S.sess.running)pushAlert(S.camOn?'info':'qual','cam',S.camOn?'Kamera açıldı.':'Kamera kapatıldı; yüz analizi durdu.',S.camOn?'Camera on.':'Camera off; face analysis stopped.',0);renderLive(true)};
+$('#b-mic').onclick=()=>{S.micOn=!S.micOn;$('#b-mic').setAttribute('aria-pressed',S.micOn);const tr=S.media.stream&&S.media.stream.getAudioTracks()[0];if(tr)tr.enabled=S.micOn;if(S.micOn&&S.sess&&S.sess.running&&S.sess.source==='live'&&S.asr.mode!=='dictation')startASR();else if(!S.micOn)stopASR();if(S.sess&&S.sess.running)pushAlert(S.micOn?'info':'qual','mic',S.micOn?'Mikrofon açıldı.':'Mikrofon kapatıldı; ses analizi ve transkript durdu.',S.micOn?'Microphone on.':'Microphone off; voice analysis and transcript stopped.',0)};
+$('#b-dict').onclick=()=>{const d=S.caps.dict;if(!d)return;if(S.asr.mode==='dictation'&&S.asr.on){d.stop().catch(()=>{});return}
+  if(!S.sess||!S.sess.running){toast('info',L('Dikte için önce analizi başlatın.','Start the analysis before dictating.'));return}
+  d.start().then(()=>{S.asr.mode='dictation';S.asr.on=true;renderEngines()}).catch(e=>{if(e&&e.code==='not_granted'){$('#b-dict').hidden=true}toast('qual',L('Dikte başlatılamadı.','Dictation could not start.'))})};
+$('#b-pdf').onclick=exportPDF;$('#b-save').onclick=async()=>{const r=S.viewReport||S.lastReport;if(!r)return;await saveReport(r);toast('good',L('Rapor geçmişe kaydedildi.','Report saved to history.'));renderReportView()};
+$('#o-asr').onchange=e=>{S.opts.asr=e.target.value;store.set('aei-opts',S.opts)};$('#o-sens').onchange=e=>{S.opts.sens=e.target.value;store.set('aei-opts',S.opts)};
+$('#o-theme').onchange=e=>{S.opts.theme=e.target.value;applyTheme();store.set('aei-opts',S.opts)};
+function applyTheme(){const t=S.opts.theme;if(t==='system')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t);setTimeout(()=>{readColors();renderLegend();drawTimeline();renderLive(true)},30)}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{readColors();renderLegend();drawTimeline()});
+new MutationObserver(()=>{readColors();renderLegend();drawTimeline()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+window.addEventListener('resize',()=>{sizeCanvases();drawTimeline()});
+setInterval(()=>{if(S.route==='live'){renderLive();}},250);
+
+/* ================= init ================= */
+(function init(){const l=store.get('aei-lang');if(l==='en'||l==='tr')S.lang=l;const o=store.get('aei-opts');if(o)Object.assign(S.opts,o);
+  $('#o-asr').value=S.opts.asr;$('#o-sens').value=S.opts.sens;$('#o-theme').value=S.opts.theme;if(S.opts.theme!=='system')document.documentElement.setAttribute('data-theme',S.opts.theme);
+  readColors();applyLang();route();renderSuggestion();sizeCanvases();drawTimeline();requestAnimationFrame(drawWave);
+  if(window.claude&&window.claude.use){
+    window.claude.use('dictation').then(d=>{S.caps.dict=d;if(d){d.onFinal(({text})=>addTranscript(text,'dictation'));d.onPartial(({text})=>{S.asr.partial=text;renderTranscript()});d.onState(({state})=>{const on=state==='listening';S.asr.on=on;if(!on&&S.asr.mode==='dictation'){S.asr.partial='';renderTranscript()}$('#b-dict-l').textContent=on?L('Dikteyi durdur','Stop dictation'):L('Dikte','Dictate')});showDictIfAny()}}).catch(()=>{});
+    window.claude.use('downloads').then(d=>{S.caps.dl=d}).catch(()=>{});
+    Promise.all([window.claude.use('db'),window.claude.use('user')]).then(([db,user])=>{S.caps.db=db;S.caps.user=user}).catch(()=>{});
+  }
+  // auto-start the clearly labelled simulation so the dashboard opens in a working state
+  setTimeout(()=>{if(!S.sess&&S.source==='demo'&&S.route==='live')startSession()},600);
+})();
+</script>
